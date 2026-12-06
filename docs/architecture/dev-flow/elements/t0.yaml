@@ -1,0 +1,6 @@
+id: t0
+kind: component
+name: "T0 commit"
+tags: [tier]
+lane: Commit
+description: "prek hooks on the changed files once `just dev-hooks` installed them: file checks, shellcheck, shfmt, markdownlint, prettier, justfile format, gitleaks, zizmor, needs.yaml. Blocks the commit."

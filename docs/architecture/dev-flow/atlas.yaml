@@ -1,0 +1,13 @@
+# rust_crate_to_workspace's path from commit to a release as an Atlas model (HQ practices/dev-flow.md). Hand-written: update
+# it with any change to a hook, workflow, recipe or release step.
+format: atlas/0
+workspace: dev-flow
+title: "rust_crate_to_workspace dev flow: tiers and release gate"
+sources:
+  - {
+      repo: evocaslab/rust_crate_to_workspace,
+      path: .,
+      model: docs/architecture/dev-flow/,
+    }
+imports: []
+exports: []
