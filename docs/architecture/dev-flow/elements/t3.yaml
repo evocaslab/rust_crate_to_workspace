@@ -1,0 +1,6 @@
+id: t3
+kind: component
+name: "T3 CI on main"
+tags: [tier, final]
+lane: Main
+description: "No separate train: ci.yml again on the push. A release run does not wait for it."

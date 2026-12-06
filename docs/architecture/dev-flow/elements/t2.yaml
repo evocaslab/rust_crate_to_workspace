@@ -1,0 +1,6 @@
+id: t2
+kind: component
+name: "T2 landing gate"
+tags: [tier]
+lane: Land
+description: "Locally `just q-check` (hooks on all files, smoke and golden tests). The required `gate` job of ci.yml is green only when the hooks job and the tests on Linux, macOS (bash 3.2) and Windows pass, with a build of the release files."

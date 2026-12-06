@@ -1,0 +1,6 @@
+id: rel
+kind: component
+name: "Release gate and publish"
+tags: [tier, final]
+lane: Release
+description: "`just rel-cut X.Y.Z` versions the changelog. release.yml (a CHANGELOG.md push with the repository variable AUTO_RELEASE=true, or a manual run), when that version has no tag: smoke and golden tests, stamped script and SHA256SUMS, build provenance attestation, then the vX.Y.Z tag and the GitHub release. No package registry."

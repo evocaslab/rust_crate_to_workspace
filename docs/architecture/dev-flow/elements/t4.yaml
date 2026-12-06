@@ -1,0 +1,6 @@
+id: t4
+kind: component
+name: "T4 nightly (no scheduled workflow)"
+tags: [tier, absent]
+lane: Nightly
+description: "No scheduled gate. Dependabot opens weekly pull requests (actions, hooks; 7-day cooldown); `just q-secrets` is run by hand."

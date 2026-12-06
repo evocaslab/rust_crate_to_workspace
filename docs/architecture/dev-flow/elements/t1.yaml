@@ -1,0 +1,6 @@
+id: t1
+kind: component
+name: "T1 push (absent)"
+tags: [tier, absent]
+lane: Push
+description: "None: no pre-push hook, no background gate recipe, and CI does not run on a branch push without a pull request."

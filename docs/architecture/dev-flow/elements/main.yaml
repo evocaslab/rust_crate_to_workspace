@@ -1,0 +1,6 @@
+id: main
+kind: component
+name: "main"
+tags: [tier]
+lane: Land
+description: "The default branch. Its ruleset requires the status check `gate` and blocks force-push and deletion."

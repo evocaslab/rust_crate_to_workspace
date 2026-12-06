@@ -1,0 +1,6 @@
+id: item
+kind: component
+name: "Work item"
+tags: [initial]
+lane: Plan
+description: "A task or issue, worked on a short branch off origin/main. The repo has no docs/backlog folder."
