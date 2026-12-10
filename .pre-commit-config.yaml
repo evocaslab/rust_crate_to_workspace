@@ -71,6 +71,8 @@ repos:
     rev: v0.10.0
     hooks:
       - id: pre-commit-update
+        # Manual stage: a commit must not move hook revisions.
+        stages: [manual]
 
   - repo: local
     hooks:
