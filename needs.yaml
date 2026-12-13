@@ -1,6 +1,6 @@
 # What this repo needs, by context. Schema and rules: HQ practices/needs-by-context.md.
-# Check:  scripts/needs.py lint && scripts/needs.py check --context develop
-# Render: scripts/needs.py render   (the README table between the needs markers)
+# Check:  needs lint && needs check --context develop
+# Render: needs render   (the README table between the needs markers)
 version: 1
 needs:
   - kind: tool

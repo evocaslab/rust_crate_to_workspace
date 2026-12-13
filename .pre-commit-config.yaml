@@ -79,8 +79,9 @@ repos:
       - id: needs-fresh
         # needs.yaml lints, matches the ci workflows, and the README table is current.
         name: needs.yaml is current
-        entry: bash -c 'scripts/needs.py lint && scripts/needs.py ci &&
-          scripts/needs.py render --check'
-        language: system
-        files: ^(needs\.yaml|README\.md|\.github/workflows/.*|scripts/needs\.py)$
+        entry: bash -c 'needs lint && needs ci &&
+          needs render --check'
+        language: python
+        additional_dependencies: ["evocaslab-needs==0.1.2"]
+        files: ^(needs\.yaml|README\.md|\.github/workflows/.*)$
         pass_filenames: false
