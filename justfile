@@ -58,3 +58,9 @@ rel-cut version:
 [group('release')]
 rel-dist:
     scripts/release.sh dist "$(scripts/release.sh version)" dist
+
+# Release preflight: the full gate, then the release files build; stops on any failure. It never tags or publishes:
+# release.yml does that from main (AGENTS.md "Release").
+[group('release')]
+release: q-check rel-dist
+    @echo "ready: land the changelog pull request; release.yml tags and releases from main"

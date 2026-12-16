@@ -1,0 +1,45 @@
+# T4, once a day on `main`: what can turn red with no commit. The prek hooks (zizmor against current advisories),
+# the smoke and golden tests, and a secret scan of the whole git history. HQ practices/gate-tiers.md.
+# Runs on a GitHub-hosted runner only (public repo). Actions are pinned by full commit SHA, as in ci.yml.
+name: nightly
+
+on:
+  schedule:
+    - cron: "23 3 * * *" # 03:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history scan needs every commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install just
+        # The format-justfile hook needs the `just` binary.
+        run: uv tool install rust-just
+      - name: Hooks
+        # pre-commit-update bumps hook revisions: not a nightly check.
+        run: uvx prek run --all-files --show-diff-on-failure
+        env:
+          SKIP: pre-commit-update
+      - name: Smoke test
+        run: bash tests/smoke.sh
+      - name: Golden tests
+        run: bash tests/golden.sh
+      - name: Scan the whole history for secrets
+        run: uvx prek run gitleaks-history --hook-stage manual --all-files
