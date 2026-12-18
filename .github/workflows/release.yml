@@ -1,6 +1,6 @@
 # Auto-release: when CHANGELOG.md on main has a version heading with no tag yet, test, build the stamped script and
 # SHA256SUMS, attest their build provenance, and create the tag and the GitHub release from the changelog section.
-# Start a release with `just rel-cut X.Y.Z`, commit and push to main. There is no package registry.
+# Start a release with `just rel-cut X.Y.Z` (a pull request that merges itself). There is no package registry.
 # Push-triggered runs need the repository variable AUTO_RELEASE=true; a manual run (workflow_dispatch) always works.
 name: release
 

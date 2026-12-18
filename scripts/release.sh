@@ -4,10 +4,11 @@
 # Usage: scripts/release.sh version             print the newest released version in CHANGELOG.md
 #        scripts/release.sh notes X.Y.Z         print that version's changelog section (the release notes)
 #        scripts/release.sh dist X.Y.Z DIR      write the stamped script and SHA256SUMS into DIR
-#        scripts/release.sh cut X.Y.Z           turn the Unreleased section into `## [X.Y.Z] - <today>`
+#        scripts/release.sh cut X.Y.Z           open the release pull request and turn on auto-merge
 #
-# The release workflow runs `version`, `notes` and `dist`; the maintainer runs `cut` (or edits CHANGELOG.md),
-# commits and pushes to main, and the workflow then tags and publishes vX.Y.Z.
+# The release workflow runs `version`, `notes` and `dist`; the maintainer runs `cut`. It branches `release/vX.Y.Z`
+# from origin/main, turns the Unreleased section into `## [X.Y.Z] - <today>`, commits, pushes, opens the pull request
+# and turns on auto-merge (main takes no direct push). After the merge the workflow tags and publishes vX.Y.Z.
 
 set -o errexit
 set -o pipefail
@@ -69,20 +70,48 @@ cmd_dist() {
 
 cmd_cut() {
   check_version "$1"
-  grep -q "^## \[$1\]" "${changelog}" && die "CHANGELOG.md already has $1."
-  local today tmp
+  local branch="release/v$1" previous
+  cd "${here}"
+  command -v gh >/dev/null 2>&1 || die "gh (the GitHub CLI) is needed to open the pull request."
+  [[ -z "$(git status --porcelain)" ]] || die "the tree is not clean: commit or remove the changes first."
+  git fetch --quiet origin main
+  previous="$(git symbolic-ref --quiet --short HEAD || git rev-parse HEAD)"
+  git switch --quiet --no-track -c "${branch}" origin/main || die "cannot create ${branch} (does it exist already?)."
+  if ! cut_changelog "$1"; then
+    git switch --quiet "${previous}"
+    git branch --quiet -d "${branch}"
+    exit 1
+  fi
+  git commit --quiet -m "chore(release): v$1" -- CHANGELOG.md || die "the commit failed; fix it on ${branch}."
+  git push --quiet -u origin "${branch}"
+  gh pr create --base main --head "${branch}" --title "chore(release): v$1" --body "$(cmd_notes "$1")"
+  if gh pr merge "${branch}" --auto --merge; then
+    echo "Auto-merge is on: v$1 is released when the required check passes."
+  else
+    echo "warning: auto-merge could not be turned on (repository setting 'Allow auto-merge')." \
+      "Merge the pull request when its check passes." >&2
+  fi
+  git switch --quiet "${previous}"
+}
+
+# Turn the Unreleased section into `## [$1] - <today>`; refuses an existing version and an empty section.
+cut_changelog() {
+  if grep -q "^## \[$1\]" "${changelog}"; then
+    echo "error: CHANGELOG.md already has $1." >&2
+    return 1
+  fi
+  if ! awk '/^## \[Unreleased\]/ { on = 1; next } on && /^## \[/ { exit } on && NF { found = 1 }
+    END { exit !found }' "${changelog}"; then
+    echo "error: nothing to release: no entries under '## [Unreleased]' in CHANGELOG.md." >&2
+    return 1
+  fi
+  local today updated
   today="$(date -u +%Y-%m-%d)"
-  tmp="${changelog}.tmp"
-  awk -v v="$1" -v d="${today}" '
+  updated="$(awk -v v="$1" -v d="${today}" '
     !done && /^## \[Unreleased\]/ { print; print ""; print "## [" v "] - " d; done = 1; next }
     { print }
-    END { if (!done) exit 1 }
-  ' "${changelog}" >"${tmp}" || {
-    rm -f "${tmp}"
-    die "no '## [Unreleased]' heading in CHANGELOG.md."
-  }
-  mv "${tmp}" "${changelog}"
-  echo "CHANGELOG.md: Unreleased is now $1 (${today}). Commit and push to main to release v$1."
+  ' "${changelog}")"
+  printf '%s\n' "${updated}" >"${changelog}"
 }
 
 [[ $# -ge 1 ]] || die "usage: scripts/release.sh version | notes X.Y.Z | dist X.Y.Z DIR | cut X.Y.Z"

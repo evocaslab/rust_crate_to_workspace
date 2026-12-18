@@ -21,6 +21,7 @@ q-fast:
 q-test:
     tests/smoke.sh
     tests/golden.sh
+    tests/release.sh
 
 # Rewrite tests/golden/*.txt from the current script; review `git diff tests/golden` before committing.
 [group('quality')]
@@ -49,7 +50,7 @@ rel-check tag:
     fi
     echo "ok: v${version}"
 
-# Start a release: the Unreleased changelog section becomes X.Y.Z; commit and push to main to publish it.
+# Release X.Y.Z: a pull request with the changelog section, auto-merged on a green gate, then published.
 [group('release')]
 rel-cut version:
     scripts/release.sh cut "{{ version }}"

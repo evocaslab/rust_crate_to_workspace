@@ -16,7 +16,7 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 - `just q-test`: `tests/smoke.sh` (scratch `cargo new` crates, every refusal, the command line), then
   `tests/golden.sh` (the fixture crates in `tests/fixtures/` against `tests/golden/*.txt`, each result `cargo check`ed).
 - `just q-golden-update [fixture...]`: rewrite the golden files after an intended behaviour change; review the diff.
-- `just rel-cut X.Y.Z`: start a release (the Unreleased changelog section gets the version); `just rel-dist` builds
+- `just rel-cut X.Y.Z`: release by pull request (changelog cut on `release/vX.Y.Z`, auto-merge); `just rel-dist` builds
   the release files locally.
 - `just q-secrets`: gitleaks over the whole history; a real hit is rotated, never allowlisted.
 - `just rel-check vX.Y.Z`: the tag must match the top version in `CHANGELOG.md`.
