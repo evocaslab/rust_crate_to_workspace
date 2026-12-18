@@ -178,9 +178,12 @@ edition 2024, a build script, tests/examples/benches, path dependencies with a `
 The version lives only in `CHANGELOG.md`. To release:
 
 ```shell
-just rel-cut 0.3.0     # the Unreleased section becomes [0.3.0] - <today>
-git commit -am "chore(release): v0.3.0" && git push
+just rel-cut 0.3.1     # opens the release pull request and turns on auto-merge
 ```
+
+`rel-cut` needs a clean tree and a logged-in `gh`. It branches `release/v0.3.1` from `origin/main`, turns the
+Unreleased section into `[0.3.1] - <today>`, commits, pushes and opens the pull request; `main` takes no direct push.
+The pull request merges itself once the `gate` check passes.
 
 The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version into the script,
 writes `SHA256SUMS`, attests the build provenance, and creates the tag and the GitHub release with both files.
