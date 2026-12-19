@@ -3,4 +3,4 @@ kind: component
 name: "T4 nightly (nightly.yml)"
 tags: [tier]
 lane: Nightly
-description: "`.github/workflows/nightly.yml`, daily 03:23 UTC: the prek hooks, the smoke and golden tests and a whole-history secret scan. Dependabot also opens weekly pull requests (actions, hooks; 7-day cooldown)."
+description: "`.github/workflows/nightly.yml`, daily 03:23 UTC: the prek hooks, the smoke and golden tests and a whole-history secret scan, with the uv cache of the hook config.Dependabot also opens weekly pull requests (actions, hooks; 7-day cooldown)."
