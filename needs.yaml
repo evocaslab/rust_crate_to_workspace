@@ -61,7 +61,7 @@ needs:
     level: required
     why: installs prek and rust-just
     check: command
-    fix: curl -LsSf https://astral.sh/uv/install.sh | sh # bulwark:ignore agent-pipe-to-shell install hint text, never run by a script
+    fix: curl -LsSf https://astral.sh/uv/install.sh | sh # omma:ignore agent-pipe-to-shell install hint text, never run by a script
   - kind: tool
     name: node
     contexts: [develop, ci]
