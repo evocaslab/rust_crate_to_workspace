@@ -47,8 +47,9 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
   (kind: library-like tool, one released script, no package registry; no T1; release by
   `release.yml`, tag `vX.Y.Z`); its path is the Atlas model `docs/architecture/dev-flow/`, updated with any change to a
   hook, workflow or release step.
-- T0 commit: the prek commit hooks. T1 push: none. T2 landing: a pull request with the required check `gate`. T3 after
-  merge: `ci.yml` on `main`; `release.yml` when `CHANGELOG.md` changes. T4 nightly: `nightly.yml` (hooks, smoke and golden tests, a history secret scan; daily). A red T3 or T4 blocks a
+- T0 commit: the `prek` commit hooks. T1 push: none. T2 landing: a pull request with the required check `gate`. T3 after
+  merge: `ci.yml` on `main`; `release.yml` when `CHANGELOG.md` changes. T4 nightly: `nightly.yml` (hooks, smoke and
+  golden tests, a history secret scan; daily). A red T3 or T4 blocks a
   deploy and a release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
