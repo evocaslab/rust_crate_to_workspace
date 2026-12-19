@@ -20,13 +20,13 @@ repos:
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     # Finds bugs in shell scripts (rules: .shellcheckrc).
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
 
   - repo: https://github.com/scop/pre-commit-shfmt
     # Formats shell scripts.
-    rev: v3.14.1-1
+    rev: v3.15.0-1
     hooks:
       - id: shfmt
         args: [--write, --simplify, --indent, "2", --case-indent]
@@ -43,7 +43,7 @@ repos:
       - id: format-justfile
 
   - repo: https://github.com/JoC0de/pre-commit-prettier
-    rev: v3.10.1
+    rev: v3.10.3
     hooks:
       - id: prettier
         files: \.(json|ya?ml|md)$

@@ -6,7 +6,7 @@ needs:
   - kind: tool
     name: bash
     min: "3.2"
-    contexts: [run, develop, test, ci]
+    contexts: [run, develop, test, ci, release]
     level: required
     why: the script is bash 3.2 (macOS), downloaded and run with `bash`
     check: command
@@ -20,7 +20,7 @@ needs:
     fix: install git
   - kind: tool
     name: awk
-    contexts: [run, test]
+    contexts: [run, test, release]
     level: required
     why: the script reads Cargo.toml with awk (BSD or GNU)
     check: command
@@ -35,7 +35,7 @@ needs:
     fix: install curl
   - kind: tool
     name: cargo
-    contexts: [test, ci]
+    contexts: [test, ci, release]
     level: required
     why: tests/smoke.sh runs `cargo new` and `cargo check` on the converted crates
     check: command
@@ -43,14 +43,14 @@ needs:
   - kind: tool
     name: just
     min: "1.40"
-    contexts: [develop, ci]
+    contexts: [develop, ci, release]
     level: required
     why: every command is a recipe; rust-just is installed with uv tool in CI
     check: command
     fix: uv tool install rust-just
   - kind: tool
     name: prek
-    contexts: [develop, ci]
+    contexts: [develop, ci, release]
     level: required
     why: runs the quality gate hooks
     check: command
@@ -64,7 +64,7 @@ needs:
     fix: curl -LsSf https://astral.sh/uv/install.sh | sh # bulwark:ignore agent-pipe-to-shell install hint text, never run by a script
   - kind: tool
     name: node
-    contexts: [develop, ci]
+    contexts: [develop, ci, release]
     level: required
     why: the markdownlint and prettier hooks need Node.js on PATH
     check: command
@@ -78,7 +78,7 @@ needs:
     check: command
     fix: install GitHub CLI, then gh auth login
   - kind: network
-    contexts: [run, develop, test, ci]
+    contexts: [run, develop, test, ci, release]
     level: required
     why: the script is fetched from GitHub; prek fetches hook repos
     check: none

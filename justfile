@@ -49,9 +49,11 @@ rel-check tag:
     fi
     echo "ok: v${version}"
 
-# Start a release: the Unreleased changelog section becomes X.Y.Z; commit and push to main to publish it.
+alias rel-cut := release
+
+# Run the gate, then start a release: Unreleased becomes X.Y.Z; landing it on main publishes it.
 [group('release')]
-rel-cut version:
+release version: q-check
     scripts/release.sh cut "{{ version }}"
 
 # Build the release files (stamped script and SHA256SUMS) into dist/ for a local look.

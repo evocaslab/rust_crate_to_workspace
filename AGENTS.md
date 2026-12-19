@@ -16,8 +16,8 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 - `just q-test`: `tests/smoke.sh` (scratch `cargo new` crates, every refusal, the command line), then
   `tests/golden.sh` (the fixture crates in `tests/fixtures/` against `tests/golden/*.txt`, each result `cargo check`ed).
 - `just q-golden-update [fixture...]`: rewrite the golden files after an intended behaviour change; review the diff.
-- `just rel-cut X.Y.Z`: start a release (the Unreleased changelog section gets the version); `just rel-dist` builds
-  the release files locally.
+- `just release X.Y.Z` (alias `rel-cut`): the gate, then start a release (the Unreleased changelog section gets the
+  version); `just rel-dist` builds the release files locally.
 - `just q-secrets`: gitleaks over the whole history; a real hit is rotated, never allowlisted.
 - `just rel-check vX.Y.Z`: the tag must match the top version in `CHANGELOG.md`.
 - Never commit the version bump of the `pre-commit-update` hook unasked.
@@ -44,12 +44,12 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
   [practices/agent-instructions.md](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md).
 - Conformance: edit-rule-present, dev-flow
 - Development flow: this repo follows [HQ dev-flow](https://github.com/evocaslab/hq/blob/main/practices/dev-flow.md)
-  (kind: library-like tool, one released script, no package registry; no T1 and no scheduled T4; release by
+  (kind: library-like tool, one released script, no package registry; no T1; release by
   `release.yml`, tag `vX.Y.Z`); its path is the Atlas model `docs/architecture/dev-flow/`, updated with any change to a
   hook, workflow or release step.
 - T0 commit: the prek commit hooks. T1 push: none. T2 landing: a pull request with the required check `gate`. T3 after
-  merge: `ci.yml` on `main`; `release.yml` when `CHANGELOG.md` changes. T4 nightly: none. A red T3 or T4 blocks a
-  deploy and a release tag, never a landing.
+  merge: `ci.yml` on `main`; `release.yml` when `CHANGELOG.md` changes. T4 nightly: `nightly.yml` (`just q-check`
+  and `just q-secrets` on `main`). A red T3 or T4 blocks a deploy and a release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
 - WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then
