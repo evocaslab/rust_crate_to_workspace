@@ -28,7 +28,8 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          enable-cache: false
+          enable-cache: true
+          cache-dependency-glob: ".pre-commit-config.yaml"
       - name: Install just
         # The format-justfile hook needs the `just` binary.
         run: uv tool install rust-just
