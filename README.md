@@ -3,6 +3,14 @@
 Turn a single-crate Rust repository into a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
+## In plain words
+
+Think of a growing workshop that starts in a single room and later needs separate bays for new tools. Instead of
+unpacking everything by hand, this tool moves an existing Rust project into its own subfolder and sets up a shared
+top-level index so future projects can live side by side. It moves files using version-control history rather than
+deleting and recreating them, so the record of past changes stays intact. Nothing is saved permanently on its own—all
+the updates are lined up for you to inspect and approve first.
+
 ---
 
 ## Usage
