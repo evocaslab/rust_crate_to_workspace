@@ -203,11 +203,11 @@ edition 2024, a build script, tests/examples/benches, path dependencies with a `
 The version lives only in `CHANGELOG.md`. To release:
 
 ```shell
-just rel-cut 0.3.1     # opens the release pull request and turns on auto-merge
+just rel-cut X.Y.Z     # opens the release pull request and turns on auto-merge
 ```
 
-`rel-cut` needs a clean tree and a logged-in `gh`. It branches `release/v0.3.1` from `origin/main`, turns the
-Unreleased section into `[0.3.1] - <today>`, commits, pushes and opens the pull request; `main` takes no direct push.
+`rel-cut` needs a clean tree and a logged-in `gh`. It branches `release/vX.Y.Z` from `origin/main`, turns the
+Unreleased section into `[X.Y.Z] - <today>`, commits, pushes and opens the pull request; `main` takes no direct push.
 The pull request merges itself once the `gate` check passes.
 
 The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version and commit into the script (`--version` prints `X.Y.Z (sha)`),
