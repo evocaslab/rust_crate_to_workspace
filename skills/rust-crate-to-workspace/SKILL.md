@@ -8,14 +8,14 @@ description: Restructure a single Rust crate into a cargo workspace with rust_cr
 Run it in the root of a git repository that holds one crate, with a clean working tree:
 
 ```shell
-git clone --depth 1 --branch v0.1.0 https://github.com/evocaslab/rust_crate_to_workspace.git /tmp/rctw
+git clone --depth 1 --branch v0.4.0 https://github.com/evocaslab/rust_crate_to_workspace.git /tmp/rctw
 less /tmp/rctw/scripts/rust_crate_to_workspace.sh            # read it before running it
 bash /tmp/rctw/scripts/rust_crate_to_workspace.sh . crates   # repo path, members folder (default: rust)
 ```
 
-Use the newest release tag in place of `v0.1.0`; a tag pins the code you read to the code you run. Run it with
+Use the newest release tag if it is later than `v0.4.0`; a tag pins the code you read to the code you run. Run it with
 `--dry-run` first to show the user the plan (moves and both new `Cargo.toml` files) without changing anything. Add
-`--inherit` (0.4.0 and newer) when future members should share the crate's edition, license and similar keys. Then
+`--inherit` when future members should share the crate's edition, license and similar keys. Then
 review `git diff --cached` and run `cargo check --workspace` before committing; the script stages, it never
 commits. It refuses (exit 1) on a dirty tree, a missing `Cargo.toml`, an existing `[workspace]` or an existing
 target folder: fix the cause, do not work around the refusal. Never pipe the download into a shell.
