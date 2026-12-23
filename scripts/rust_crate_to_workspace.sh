@@ -285,6 +285,8 @@ inherit_metadata() {
       sub(/#.*$/, "", line)
       return gsub(/\[/, "", line) - gsub(/\]/, "", line)
     }
+    # The workspace manifest is written with LF endings.
+    want == "shared" { sub(/\r$/, "") }
     depth > 0 {
       depth += opened($0)
       if (want == "shared") { print }

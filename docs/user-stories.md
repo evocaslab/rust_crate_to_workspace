@@ -79,7 +79,7 @@ why: so that the next crate starts with the same edition and license
 status: partial
 accept:
   - gwt: Given shared keys, when the script runs with --inherit, then they are in [workspace.package].
-    test: --inherit on a manifest with CRLF line endings keeps them
+    test: --inherit on a manifest with CRLF line endings does not mix endings
 proof:
   cmd: tests/golden.sh inherit inherit-edition
 ```
