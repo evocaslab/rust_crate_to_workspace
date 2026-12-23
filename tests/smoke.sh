@@ -127,6 +127,10 @@ member8="${repo8}/crates/rust/pathdeps"
 # 9. Command line: help, version, wrong usage (exit 2), and a dry run that refuses like a real run.
 rctw --help | grep -q '^Usage: ' || fail "--help prints no usage"
 rctw -V | grep -Eq '^rust_crate_to_workspace\.sh [0-9]' || fail "--version prints no version"
+bash "${here}/scripts/release.sh" dist 9.9.9 "${tmp}/dist" >/dev/null || fail "release dist failed"
+bash "${tmp}/dist/rust_crate_to_workspace.sh" --version |
+  grep -Eq '^rust_crate_to_workspace\.sh 9\.9\.9 \(([0-9a-f]+(-dirty)?|unknown)\)$' ||
+  fail "a released script prints no sha"
 expect_exit() {
   local want="$1" got=0
   shift

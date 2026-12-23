@@ -204,7 +204,7 @@ just rel-cut 0.3.1     # opens the release pull request and turns on auto-merge
 Unreleased section into `[0.3.1] - <today>`, commits, pushes and opens the pull request; `main` takes no direct push.
 The pull request merges itself once the `gate` check passes.
 
-The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version into the script,
+The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version and commit into the script (`--version` prints `X.Y.Z (sha)`),
 writes `SHA256SUMS`, attests the build provenance, and creates the tag and the GitHub release with both files.
 Push-triggered releases need the repository variable `AUTO_RELEASE=true`; a manual run of the workflow always works.
 
