@@ -12,6 +12,8 @@
 Turn a single-crate Rust repository into a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
+Status: beta. Version `0.x`, released as a single script on GitHub and tested in CI on Linux, macOS and Windows.
+
 ## In plain words
 
 Think of a growing workshop that starts in a single room and later needs separate bays for new tools. Instead of
@@ -205,6 +207,14 @@ The pull request merges itself once the `gate` check passes.
 The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version into the script,
 writes `SHA256SUMS`, attests the build provenance, and creates the tag and the GitHub release with both files.
 Push-triggered releases need the repository variable `AUTO_RELEASE=true`; a manual run of the workflow always works.
+
+## Docs map
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how it is built.
+- [Decision records](docs/decisions/): choices made and why.
+- [User stories](docs/user-stories.md): who uses it and for what.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
 
 ## Use with AI agents
 
