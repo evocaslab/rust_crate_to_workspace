@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `--inherit` moves `edition`, `license`, `rust-version`, `repository` and `authors` into `[workspace.package]` and
+  writes `<key>.workspace = true` in the crate, so the next member starts with the same settings.
+
 ### Changed
 
 - A released script's `--version` prints the commit it was built from: `X.Y.Z (sha)`.

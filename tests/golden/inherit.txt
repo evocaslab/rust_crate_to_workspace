@@ -1,0 +1,89 @@
+$ rust_crate_to_workspace.sh --dry-run --inherit
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'inherit'
+Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml
+Inheriting from [workspace.package]: edition, authors, license, rust-version, repository
+Moving crate to rust/inherit
+would run: mkdir -p rust/inherit
+would run: git mv -- src rust/inherit/
+would run: git mv -- Cargo.toml rust/inherit/
+would write rust/inherit/Cargo.toml:
+    [package]
+    name = "inherit"
+    version = "0.1.0"
+    edition.workspace = true
+    authors.workspace = true
+    license.workspace = true
+    rust-version.workspace = true
+    repository.workspace = true
+    description = "Every shared key, one of them a multi-line array"
+
+    [dependencies]
+would write Cargo.toml:
+    [workspace]
+    resolver = "2"
+
+    members = [
+        "rust/*",
+    ]
+
+    [workspace.package]
+    edition = "2021"
+    authors = [
+        "Jane Doe <jane@example.com>", # a comment with a ] bracket
+        'Team [core]',
+    ]
+    license = "MIT"
+    rust-version = "1.70"
+    repository = "https://example.com/inherit" # stays with its comment
+
+    [profile.release]
+    lto = true
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh --inherit
+Creating workspace in <repo>
+Name of the crate is: 'inherit'
+Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml
+Inheriting from [workspace.package]: edition, authors, license, rust-version, repository
+Moving crate to rust/inherit
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  rust/inherit/Cargo.toml
+R  src/main.rs -> rust/inherit/src/main.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "2"
+
+members = [
+    "rust/*",
+]
+
+[workspace.package]
+edition = "2021"
+authors = [
+    "Jane Doe <jane@example.com>", # a comment with a ] bracket
+    'Team [core]',
+]
+license = "MIT"
+rust-version = "1.70"
+repository = "https://example.com/inherit" # stays with its comment
+
+[profile.release]
+lto = true
+
+--- rust/inherit/Cargo.toml
+[package]
+name = "inherit"
+version = "0.1.0"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "Every shared key, one of them a multi-line array"
+
+[dependencies]

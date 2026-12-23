@@ -9,7 +9,7 @@
 <!-- markdownlint-enable MD033 -->
 <!-- brand:end -->
 
-Turn a single-crate Rust repository into a Cargo workspace in one step: the crate moves into a members folder
+Convert a single-crate Rust repository to a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
 Status: beta. Version `0.x`, released as a single script on GitHub and tested in CI on Linux, macOS and Windows.
@@ -56,6 +56,7 @@ In the root of a git repository with a clean working tree:
 bash rust_crate_to_workspace.sh --dry-run      # print the plan, change nothing
 bash rust_crate_to_workspace.sh                # members folder: rust
 bash rust_crate_to_workspace.sh . crates       # repository path, members folder
+bash rust_crate_to_workspace.sh --inherit      # also share edition, license, ... with future members
 bash rust_crate_to_workspace.sh --help
 ```
 
@@ -146,6 +147,11 @@ Added:
 - Cargo.toml (for workspace), with the resolver the crate's edition implied (`"1"` for 2015 and 2018, `"2"` for 2021,
   `"3"` for 2024), so dependency feature resolution does not change.
 
+With `--inherit` (off by default): `edition`, `license`, `rust-version`, `repository` and `authors` from
+`[package]` move to `[workspace.package]`, and the crate gets `edition.workspace = true` and so on, so the next member
+can inherit the same settings. Only keys the crate has are moved; `version` stays in the crate. Inheritance needs Cargo
+1.64 or newer. Dependencies are not touched: [cargo-autoinherit](https://crates.io/crates/cargo-autoinherit) does that.
+
 Extra:
 
 - new cargo.toml is added to git staging area.
@@ -188,7 +194,7 @@ just q-golden-update   # rewrite tests/golden/*.txt after an intended change; re
 
 Tests: `tests/smoke.sh` covers every refusal and the command line; `tests/golden.sh` runs the script (dry run, then
 for real) on each crate in `tests/fixtures/` (a single binary, a library with binaries, features with profiles and
-edition 2024, a build script, tests/examples/benches, path dependencies with a `[patch]`), compares the result with
+edition 2024, a build script, tests/examples/benches, path dependencies with a `[patch]`, two with `--inherit`), compares the result with
 `tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. CI runs them on Linux, macOS
 (system bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and more).
 

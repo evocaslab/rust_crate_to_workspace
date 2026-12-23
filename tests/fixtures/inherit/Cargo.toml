@@ -1,0 +1,17 @@
+[package]
+name = "inherit"
+version = "0.1.0"
+edition = "2021"
+authors = [
+    "Jane Doe <jane@example.com>", # a comment with a ] bracket
+    'Team [core]',
+]
+license = "MIT"
+rust-version = "1.70"
+repository = "https://example.com/inherit" # stays with its comment
+description = "Every shared key, one of them a multi-line array"
+
+[dependencies]
+
+[profile.release]
+lto = true
