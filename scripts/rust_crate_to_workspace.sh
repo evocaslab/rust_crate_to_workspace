@@ -17,6 +17,7 @@
 set -o errexit
 set -o pipefail
 set -o nounset
+shopt -s inherit_errexit 2>/dev/null || true # bash 4.4+: set -e inside $(...) too
 
 # Stamped by the release workflow (`just rel-dist`); a checkout of main reports the dev version.
 version="0.0.0-dev"
@@ -288,7 +289,7 @@ TOML
   fi
 )"
 
-if printf '%s\n' "${member_manifest}" | grep -Eq '^[[:space:]]*(include|exclude)[[:space:]]*='; then
+if grep -Eq '^[[:space:]]*(include|exclude)[[:space:]]*=' <<<"${member_manifest}"; then
   echo "Warning: Cargo.toml has include/exclude; its globs now match from ${new_folder_for_crate}/, check them." >&2
 fi
 if [[ -n ${root_only_tables} ]]; then
