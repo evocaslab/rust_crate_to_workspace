@@ -9,7 +9,7 @@
 <!-- markdownlint-enable MD033 -->
 <!-- brand:end -->
 
-Turn a single-crate Rust repository into a Cargo workspace in one step: the crate moves into a members folder
+Convert a single-crate Rust repository to a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
 Status: beta. Version `0.x`, released as a single script on GitHub and tested in CI on Linux, macOS and Windows.
