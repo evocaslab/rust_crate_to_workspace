@@ -149,4 +149,18 @@ expect_exit 0 --dry-run "${repo9}"
 echo "// x" >>"${repo9}/src/main.rs"
 expect_exit 1 --dry-run "${repo9}"
 
+# 10. --inherit on a manifest with CRLF line endings keeps them, and says so when nothing is shared.
+repo10="$(new_repo crlf)"
+printf '[package]\r\nname = "crlf"\r\nversion = "0.1.0"\r\nedition = "2021"\r\n' >"${repo10}/Cargo.toml"
+git -C "${repo10}" -c core.autocrlf=false commit --quiet -am crlf
+rctw --inherit "${repo10}" >/dev/null
+grep -q $'^edition.workspace = true\r$' "${repo10}/rust/crlf/Cargo.toml" || fail "--inherit lost the CRLF ending"
+(cd "${repo10}" && cargo check --quiet) || fail "--inherit on CRLF: workspace does not build"
+repo11="$(new_repo bare)"
+printf '[package]\nname = "bare"\nversion = "0.1.0"\n' >"${repo11}/Cargo.toml"
+git -C "${repo11}" commit --quiet -am bare
+{ bare="$(rctw --inherit "${repo11}" 2>&1)" && grep -q '^Nothing to inherit' <<<"${bare}"; } ||
+  fail "--inherit without shared keys says nothing"
+if grep -q 'workspace.package' "${repo11}/Cargo.toml"; then fail "empty [workspace.package] written"; fi
+
 echo "OK"

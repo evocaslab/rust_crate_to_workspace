@@ -21,7 +21,7 @@ One bash script, `scripts/rust_crate_to_workspace.sh` (bash 3.2, awk, git). `tes
 
 - The script refuses (exit 1, message on stderr) on a dirty git tree, a missing `Cargo.toml`, an existing `[workspace]` or an existing target folder, and then changes nothing.
 - Files move only with `git mv`; the result is staged, never committed. `--dry-run` runs every check and changes nothing.
-- Root-only tables (`[profile.*]`, `[patch.*]`, `[replace]`) move to the workspace manifest; the resolver keeps the edition's default.
+- Root-only tables (`[profile.*]`, `[patch.*]`, `[replace]`) move to the workspace manifest; the resolver keeps the edition's default. With `--inherit`, the shared `[package]` keys move to `[workspace.package]`.
 - It stays one self-contained file that runs on bash 3.2 with BSD or GNU tools.
 
 ## Where to start reading

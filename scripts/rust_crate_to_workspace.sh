@@ -36,6 +36,8 @@ Arguments:
 
 Options:
   -n, --dry-run  check everything and print the plan, change nothing
+      --inherit  move edition, license, rust-version, repository and authors to [workspace.package] and inherit
+                 them in the crate (Cargo 1.64+); for dependencies see cargo-autoinherit
   -h, --help     print this help
   -V, --version  print the version
 
@@ -58,10 +60,12 @@ usage_error() {
 }
 
 dry_run=0
+inherit=0
 positional=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -n | --dry-run) dry_run=1 ;;
+    --inherit) inherit=1 ;;
     -h | --help)
       usage
       exit 0
@@ -270,10 +274,46 @@ rewrite_path_dependencies() {
   '
 }
 
+# --inherit: the [package] keys that members of a workspace usually share. `want` is "member" (each key becomes
+# `key.workspace = true`) or "shared" (the original lines, a multi-line array included, for [workspace.package]).
+inherit_metadata() {
+  awk -v want="$1" '
+    # Brackets opened minus closed, not counting the ones inside strings and comments.
+    function opened(line) {
+      gsub(/"(\\.|[^"\\])*"/, "", line)
+      gsub(/\047[^\047]*\047/, "", line)
+      sub(/#.*$/, "", line)
+      return gsub(/\[/, "", line) - gsub(/\]/, "", line)
+    }
+    depth > 0 {
+      depth += opened($0)
+      if (want == "shared") { print }
+      next
+    }
+    /^[[:space:]]*\[/ { in_package = ($0 ~ /^[[:space:]]*\[package\]/) }
+    in_package && /^[[:space:]]*(edition|license|rust-version|repository|authors)[[:space:]]*=/ {
+      depth = opened($0)
+      key = $0
+      sub(/^[[:space:]]*/, "", key)
+      if (want == "shared") { print key; next }
+      sub(/[[:space:]]*=.*$/, "", key)
+      print key ".workspace = true" (/\r$/ ? "\r" : "")
+      next
+    }
+    want == "member" { print }
+  '
+}
+
 root_only_tables="$(split_manifest root)"
 member_manifest="$(split_manifest member | rewrite_path_dependencies)"
 # Drop blank lines left at the end by the tables that moved out.
 member_manifest="$(printf '%s\n' "${member_manifest}" | awk 'NF { for (; blank > 0; blank--) print ""; print; next } { blank++ }')"
+
+shared_metadata=""
+if [[ ${inherit} -eq 1 ]]; then
+  shared_metadata="$(printf '%s\n' "${member_manifest}" | inherit_metadata shared)"
+  member_manifest="$(printf '%s\n' "${member_manifest}" | inherit_metadata member)"
+fi
 
 workspace_manifest="$(
   cat <<TOML
@@ -284,6 +324,9 @@ members = [
     "${parent_folder_name}/*",
 ]
 TOML
+  if [[ -n ${shared_metadata} ]]; then
+    printf '\n[workspace.package]\n%s\n' "${shared_metadata}"
+  fi
   if [[ -n ${root_only_tables} ]]; then
     printf '\n%s\n' "${root_only_tables}"
   fi
@@ -294,6 +337,15 @@ if grep -Eq '^[[:space:]]*(include|exclude)[[:space:]]*=' <<<"${member_manifest}
 fi
 if [[ -n ${root_only_tables} ]]; then
   echo "Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml"
+fi
+if [[ -n ${shared_metadata} ]]; then
+  inherited_keys="$(awk -F '[[:space:]]*=' '/^(edition|license|rust-version|repository|authors)[[:space:]]*=/ {
+    printf "%s%s", separator, $1
+    separator = ", "
+  }' <<<"${shared_metadata}")"
+  echo "Inheriting from [workspace.package]: ${inherited_keys}"
+elif [[ ${inherit} -eq 1 ]]; then
+  echo "Nothing to inherit: [package] has no edition, license, rust-version, repository or authors"
 fi
 
 echo "Moving crate to ${new_folder_for_crate}"

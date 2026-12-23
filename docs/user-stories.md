@@ -14,6 +14,7 @@ The tests named below are numbered cases in `tests/smoke.sh`, named by their com
 | US-1 | turn a crate into a workspace                   | Rust developer | partial |
 | US-2 | not lose work on a repository that is not ready | Rust developer | partial |
 | US-3 | keep path dependencies working after the move   | Rust developer | partial |
+| US-4 | share the crate's metadata with future members  | Rust developer | partial |
 
 ## US-1: turn a crate into a workspace
 
@@ -65,6 +66,22 @@ accept:
     test: Path dependencies (inline and dotted table) are rewritten
 proof:
   cmd: tests/smoke.sh
+```
+
+## US-4: share the crate's metadata with future members
+
+```yaml
+schema: 1
+id: US-4
+actor: Rust developer
+goal: share the crate's metadata with future members
+why: so that the next crate starts with the same edition and license
+status: partial
+accept:
+  - gwt: Given shared keys, when the script runs with --inherit, then they are in [workspace.package].
+    test: --inherit on a manifest with CRLF line endings keeps them
+proof:
+  cmd: tests/golden.sh inherit inherit-edition
 ```
 
 ## Retired
