@@ -13,6 +13,7 @@
 set -o errexit
 set -o pipefail
 set -o nounset
+shopt -s inherit_errexit 2>/dev/null || true # bash 4.4+: set -e inside $(...) too
 
 here="$(cd "$(dirname "$0")/.." && pwd -P)"
 changelog="${here}/CHANGELOG.md"

@@ -51,7 +51,7 @@ scripts/release.sh cut 0.2.0 >/dev/null
 [[ "$(git symbolic-ref --short HEAD)" == main ]] || fail "cut left another branch checked out"
 cut="$(git show origin/release/v0.2.0:CHANGELOG.md)"
 grep -q '^## \[0\.2\.0\] - ' <<<"${cut}" || fail "pushed changelog not cut"
-if git show origin/main:CHANGELOG.md | grep -q '^## \[0\.2\.0\]'; then fail "main must not change"; fi
+if grep -q '^## \[0\.2\.0\]' < <(git show origin/main:CHANGELOG.md); then fail "main must not change"; fi
 grep -q '^pr create --base main --head release/v0.2.0 ' "${GH_LOG}" || fail "no pull request opened"
 grep -qx 'pr merge release/v0.2.0 --auto --merge' "${GH_LOG}" || fail "auto-merge not turned on"
 
