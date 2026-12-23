@@ -5,6 +5,7 @@
 set -o errexit
 set -o pipefail
 set -o nounset
+shopt -s inherit_errexit 2>/dev/null || true # bash 4.4+: set -e inside $(...) too
 
 here="$(cd "$(dirname "$0")/.." && pwd -P)"
 script="${here}/scripts/rust_crate_to_workspace.sh"
@@ -125,8 +126,13 @@ member8="${repo8}/crates/rust/pathdeps"
 (cd "${repo8}" && cargo check --quiet) || fail "path dependencies: workspace does not build"
 
 # 9. Command line: help, version, wrong usage (exit 2), and a dry run that refuses like a real run.
-rctw --help | grep -q '^Usage: ' || fail "--help prints no usage"
-rctw -V | grep -Eq '^rust_crate_to_workspace\.sh [0-9]' || fail "--version prints no version"
+# The output is captured first: the exit status still counts and grep -q reads no pipe.
+{ help="$(rctw --help)" && grep -q '^Usage: ' <<<"${help}"; } || fail "--help prints no usage"
+{ short="$(rctw -V)" && grep -Eq '^rust_crate_to_workspace\.sh [0-9]' <<<"${short}"; } || fail "--version prints no version"
+bash "${here}/scripts/release.sh" dist 9.9.9 "${tmp}/dist" >/dev/null || fail "release dist failed"
+{ released="$(bash "${tmp}/dist/rust_crate_to_workspace.sh" --version)" &&
+  grep -Eq '^rust_crate_to_workspace\.sh 9\.9\.9 \(([0-9a-f]+(-dirty)?|unknown)\)$' <<<"${released}"; } ||
+  fail "a released script prints no sha"
 expect_exit() {
   local want="$1" got=0
   shift

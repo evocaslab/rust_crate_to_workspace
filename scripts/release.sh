@@ -13,6 +13,7 @@
 set -o errexit
 set -o pipefail
 set -o nounset
+shopt -s inherit_errexit 2>/dev/null || true # bash 4.4+: set -e inside $(...) too
 
 here="$(cd "$(dirname "$0")/.." && pwd -P)"
 changelog="${here}/CHANGELOG.md"
@@ -57,13 +58,20 @@ cmd_dist() {
   check_version "$1"
   local out="$2" name="rust_crate_to_workspace.sh"
   mkdir -p "${out}"
-  awk -v v="$1" '
+  local sha stamp
+  if sha="$(git -C "${here}" rev-parse --short HEAD 2>/dev/null)"; then
+    [[ -z "$(git -C "${here}" status --porcelain --untracked-files=no)" ]] || sha="${sha}-dirty"
+  else
+    sha="unknown"
+  fi
+  stamp="$1 (${sha})"
+  awk -v v="${stamp}" '
     !done && /^version="0\.0\.0-dev"$/ { print "version=\"" v "\""; done = 1; next }
     { print }
     END { if (!done) exit 1 }
   ' "${here}/scripts/${name}" >"${out}/${name}" || die "no version line to stamp in ${name}."
   chmod +x "${out}/${name}"
-  [[ "$(bash "${out}/${name}" --version)" == "${name} $1" ]] || die "the stamped script reports another version."
+  [[ "$(bash "${out}/${name}" --version)" == "${name} ${stamp}" ]] || die "the stamped script reports another version."
   (cd "${out}" && sha256 "${name}" >SHA256SUMS)
   echo "wrote ${out}/${name} and ${out}/SHA256SUMS"
 }
