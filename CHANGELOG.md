@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Added
 
 - `--inherit` moves `edition`, `license`, `rust-version`, `repository` and `authors` into `[workspace.package]` and
