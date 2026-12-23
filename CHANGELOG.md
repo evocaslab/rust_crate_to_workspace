@@ -7,6 +7,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A released script's `--version` prints the commit it was built from: `X.Y.Z (sha)`.
+
 - README: a maturity line and a docs map with links to the decision records and the security policy.
 
 ## [0.3.0] - 2026-11-29
