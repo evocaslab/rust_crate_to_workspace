@@ -35,9 +35,9 @@ needs:
     fix: install curl
   - kind: tool
     name: cargo
-    contexts: [test, ci]
+    contexts: [develop, test, ci]
     level: required
-    why: tests/smoke.sh runs `cargo new` and `cargo check` on the converted crates
+    why: builds and lints the Rust port; the tests run `cargo new` and `cargo check` on the converted crates
     check: command
     fix: install rustup (https://rustup.rs)
   - kind: tool

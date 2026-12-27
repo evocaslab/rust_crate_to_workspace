@@ -22,6 +22,8 @@ q-test:
     tests/smoke.sh
     tests/golden.sh
     tests/release.sh
+    cargo test --locked
+    tests/parity.sh
 
 # Rewrite tests/golden/*.txt from the current script; review `git diff tests/golden` before committing.
 [group('quality')]
