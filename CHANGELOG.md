@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The paths that will be written are checked first; a symbolic link among them is refused.
 - An empty or git-ignored `tests`, `benches`, `examples` or `build.rs` no longer stops the run half way, with `src`
   already moved; it stays where it is, with a warning. A crate folder hidden by `.gitignore` is refused before
   anything moves.
