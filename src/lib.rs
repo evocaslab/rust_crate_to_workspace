@@ -253,9 +253,64 @@ fn readme_to_copy(text: &str) -> Result<Option<String>, Failure> {
     Ok(readme.filter(|path| Path::new(path).is_file()))
 }
 
+/// A link would take the writes elsewhere: the manifest is rewritten and the crate is moved.
+fn check_links(folder: &str) -> Result<(), Failure> {
+    if Path::new("Cargo.toml").is_symlink() {
+        return refused("Cargo.toml is a symbolic link; replace it with the file first.");
+    }
+    let mut walked = PathBuf::new();
+    for part in folder.split('/') {
+        walked.push(part);
+        if walked.is_symlink() {
+            return refused(format!(
+                "'{}' is a symbolic link; choose a real folder.",
+                walked.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The paths of [`MOVED`] that git tracks: `git mv` fails on anything else, after earlier moves are done.
+fn tracked_paths() -> Result<Vec<&'static str>, Failure> {
+    let mut moved = Vec::new();
+    for path in MOVED {
+        if !git(&["ls-files", "--", path])?.stdout.is_empty() {
+            moved.push(path);
+        } else if Path::new(path).exists() {
+            eprintln!("Warning: {path} has no file tracked by git; it stays where it is.");
+        }
+    }
+    if !moved.contains(&"src") {
+        return refused("src has no file tracked by git.");
+    }
+    if !git(&["ls-files", "--error-unmatch", "--", "Cargo.toml"])?
+        .status
+        .success()
+    {
+        return refused("Cargo.toml is not tracked by git.");
+    }
+    Ok(moved)
+}
+
+/// `git add` refuses an ignored path, which would stop the run after the files had moved.
+fn check_ignored(crate_folder: &str, readme: Option<&str>) -> Result<(), Failure> {
+    for file in ["Cargo.toml"].into_iter().chain(readme) {
+        let target = format!("{crate_folder}/{file}");
+        if git(&["check-ignore", "-q", "--", &target])?
+            .status
+            .success()
+        {
+            return refused(format!("'{target}' is ignored by git (check .gitignore)."));
+        }
+    }
+    Ok(())
+}
+
 /// The two manifests and what goes into them.
 struct Plan {
     crate_folder: String,
+    moved: Vec<&'static str>,
     readme: Option<String>,
     member: String,
     workspace: String,
@@ -268,6 +323,12 @@ fn plan(options: &Options, text: &str) -> Result<Plan, Failure> {
     let Some(name) = manifest::crate_name(text) else {
         return refused("No [package] name in Cargo.toml.");
     };
+    if !name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return refused(format!("[package] name '{name}' is not a crate name."));
+    }
     println!("Name of the crate is: '{name}'");
 
     let crate_folder = format!("{}/{name}", options.folder);
@@ -277,7 +338,10 @@ fn plan(options: &Options, text: &str) -> Result<Plan, Failure> {
     if !Path::new("src").is_dir() {
         return refused("src folder not found.");
     }
+    check_links(&options.folder)?;
+    let moved = tracked_paths()?;
     let readme = readme_to_copy(text)?;
+    check_ignored(&crate_folder, readme.as_deref())?;
 
     let (root_only, member) = manifest::split(text);
     // Relative `path` dependencies now resolve from the member folder: one `../` per added level.
@@ -319,6 +383,7 @@ fn plan(options: &Options, text: &str) -> Result<Plan, Failure> {
     }
     Ok(Plan {
         crate_folder,
+        moved,
         readme,
         member,
         workspace,
@@ -339,6 +404,7 @@ fn convert(options: &Options) -> Result<(), Failure> {
     let text = check_repository(options)?;
     let Plan {
         crate_folder,
+        moved,
         readme,
         member,
         workspace,
@@ -352,8 +418,7 @@ fn convert(options: &Options) -> Result<(), Failure> {
         fs::create_dir_all(&crate_folder).map_err(broken("cannot create the crate folder"))?;
     }
     let destination = format!("{crate_folder}/");
-    let moved = MOVED.into_iter().filter(|path| Path::new(path).exists());
-    for path in moved.chain(["Cargo.toml"]) {
+    for path in moved.into_iter().chain(["Cargo.toml"]) {
         if dry_run {
             println!("would run: git mv -- {path} {destination}");
         } else {

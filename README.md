@@ -178,9 +178,11 @@ It is safe to run it multiple times. If a workspace is already created, it will 
 
 It refuses (exit code 1) when the git tree is dirty, `Cargo.toml` is missing, a `[workspace]` already exists, the
 target folder exists, or a `readme`, `build` or target `path` points outside the crate or outside the moved
-folders (the workspace would not build). Wrong usage (an unknown option, too many arguments, an absolute members
-folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk; the installed Rust command
-needs only git.
+folders (the workspace would not build). It also refuses, before moving anything, when git tracks no file in `src` or
+does not track `Cargo.toml`, when `.gitignore` hides the new crate folder, or when the package name is not a crate
+name. A `tests`, `benches` or `examples` folder with no tracked file (for example an empty one) stays where it is, with
+a warning. Wrong usage (an unknown option, too many arguments, an absolute members
+folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk. The installed Rust command needs only git.
 
 ### Why move in the "rust" folder?
 

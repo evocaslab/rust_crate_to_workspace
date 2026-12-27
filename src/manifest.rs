@@ -44,9 +44,10 @@ fn value_of<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     Some(rest.strip_prefix('=')?.trim_start_matches(SPACE))
 }
 
-/// The content of the double-quoted string that `value` starts with.
+/// The content of the basic (`"`) or literal (`'`) string that `value` starts with.
 fn quoted(value: &str) -> Option<&str> {
-    value.strip_prefix('"')?.split('"').next()
+    let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    value.strip_prefix(quote)?.split(quote).next()
 }
 
 /// Lines of the `[package]` table, its header included.
@@ -62,13 +63,17 @@ fn package_lines(text: &str) -> impl Iterator<Item = &str> {
 }
 
 pub(crate) fn has_workspace(text: &str) -> bool {
-    lines(text).any(|line| unindented(line).starts_with("[workspace]"))
+    lines(text).any(|line| {
+        unindented(line)
+            .strip_prefix('[')
+            .and_then(|rest| rest.trim_start_matches(SPACE).strip_prefix("workspace"))
+            .is_some_and(|rest| rest.trim_start_matches(SPACE).starts_with([']', '.']))
+    })
 }
 
 pub(crate) fn crate_name(text: &str) -> Option<&str> {
     package_lines(text)
-        .find_map(|line| value_of(line, "name"))
-        .and_then(quoted)
+        .find_map(|line| value_of(line, "name").and_then(quoted))
         .filter(|name| !name.is_empty())
 }
 
@@ -172,13 +177,13 @@ fn is_dependency_header(header: &str) -> bool {
     })
 }
 
-/// The byte offset just past the opening quote of the next `path = "`.
+/// The byte offset just past the opening quote of the next `path = "` or `path = '`.
 fn next_path_string(text: &str) -> Option<usize> {
     text.match_indices("path").find_map(|(start, key)| {
         let bounded = text[..start]
             .chars()
             .next_back()
-            .is_none_or(|c| SPACE.contains(&c) || c == '{' || c == ',');
+            .is_none_or(|c| SPACE.contains(&c) || c == '{' || c == ',' || c == '.');
         if !bounded {
             return None;
         }
@@ -187,7 +192,7 @@ fn next_path_string(text: &str) -> Option<usize> {
             .trim_start_matches(SPACE)
             .strip_prefix('=')?
             .trim_start_matches(SPACE)
-            .strip_prefix('"')?;
+            .strip_prefix(['"', '\''])?;
         Some(text.len() - value.len())
     })
 }
@@ -381,7 +386,19 @@ mod tests {
     }
 
     #[test]
-    fn a_single_quoted_name_is_not_a_name() {
-        assert_eq!(crate_name("[package]\nname = 'x'"), None);
+    fn literal_strings_are_read() {
+        assert_eq!(crate_name("[package]\nname = 'x'"), Some("x"));
+        let (out, rewritten) =
+            rewrite_path_dependencies("[dependencies]\nsib.path = '../sib'", "../");
+        assert_eq!(
+            (out.as_str(), rewritten),
+            ("[dependencies]\nsib.path = '../../sib'", 1)
+        );
+    }
+
+    #[test]
+    fn workspace_tables_count_as_a_workspace() {
+        assert!(has_workspace("[ workspace.dependencies ]"));
+        assert!(!has_workspace("[workspaces]"));
     }
 }
