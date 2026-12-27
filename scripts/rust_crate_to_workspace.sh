@@ -153,6 +153,15 @@ new_folder_for_crate="${parent_folder_name}/${crate_name}"
 [[ ! -e ${new_folder_for_crate} ]] || die "'${new_folder_for_crate}' already exists."
 [[ -d src ]] || die "src folder not found."
 
+# A link would take the writes elsewhere: the manifest is rewritten and the crate is moved.
+[[ ! -L Cargo.toml ]] || die "Cargo.toml is a symbolic link; replace it with the file first."
+IFS=/ read -r -a folder_parts <<<"${parent_folder_name}"
+walked=""
+for folder_part in "${folder_parts[@]}"; do
+  walked="${walked:+${walked}/}${folder_part}"
+  [[ ! -L ${walked} ]] || die "'${walked}' is a symbolic link; choose a real folder."
+done
+
 # The workspace resolver that keeps the crate's feature resolution: edition 2021 means "2", 2024 means "3",
 # older editions (or none) mean "1".
 edition="$(package_string edition)"
