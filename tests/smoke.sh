@@ -209,17 +209,17 @@ git -C "${repo15}" commit --quiet -am subtable
 expect_exit 1 "${repo15}"
 
 # 16. A link never leads a write out of the crate: the manifest and the members folder.
-mkdir "${tmp}/outside"
+mkdir "${tmp}/linktarget"
 repo16="$(new_repo linked)"
-printf '[package]\nname = "linked"\nversion = "0.1.0"\n\n[profile.release]\nlto = true\n' >"${tmp}/outside/Cargo.toml"
-cp "${tmp}/outside/Cargo.toml" "${tmp}/outside.before"
+printf '[package]\nname = "linked"\nversion = "0.1.0"\n\n[profile.release]\nlto = true\n' >"${tmp}/linktarget/Cargo.toml"
+cp "${tmp}/linktarget/Cargo.toml" "${tmp}/linktarget.before"
 rm "${repo16}/Cargo.toml"
-ln -s "${tmp}/outside/Cargo.toml" "${repo16}/Cargo.toml"
+ln -s "${tmp}/linktarget/Cargo.toml" "${repo16}/Cargo.toml"
 git -C "${repo16}" commit --quiet -am link
 # Git for Windows copies instead of linking unless developer mode is on: nothing to test then.
 if [[ -L ${repo16}/Cargo.toml ]]; then
   expect_exit 1 "${repo16}"
-  cmp -s "${tmp}/outside.before" "${tmp}/outside/Cargo.toml" || fail "linked manifest: the file outside changed"
+  cmp -s "${tmp}/linktarget.before" "${tmp}/linktarget/Cargo.toml" || fail "linked manifest: the file outside changed"
 
   repo17="$(new_repo linkfolder)"
   mkdir "${tmp}/elsewhere"
