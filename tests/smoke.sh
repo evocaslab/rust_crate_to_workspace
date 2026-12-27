@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test: run the script on scratch `cargo new` crates and check the result.
 # Usage: tests/smoke.sh   (needs cargo and git)
+# RCTW_BIN=<path> tests that binary (the Rust port) instead of the script.
 
 set -o errexit
 set -o pipefail
@@ -14,7 +15,11 @@ trap 'rm -rf "${tmp}"' EXIT
 
 # The bash under test: RCTW_BASH=/bin/bash checks the macOS system bash 3.2.
 rctw() {
-  "${RCTW_BASH:-bash}" "${script}" "$@"
+  if [[ -n ${RCTW_BIN:-} ]]; then
+    "${RCTW_BIN}" "$@"
+  else
+    "${RCTW_BASH:-bash}" "${script}" "$@"
+  fi
 }
 
 fail() {
@@ -128,11 +133,15 @@ member8="${repo8}/crates/rust/pathdeps"
 # 9. Command line: help, version, wrong usage (exit 2), and a dry run that refuses like a real run.
 # The output is captured first: the exit status still counts and grep -q reads no pipe.
 { help="$(rctw --help)" && grep -q '^Usage: ' <<<"${help}"; } || fail "--help prints no usage"
-{ short="$(rctw -V)" && grep -Eq '^rust_crate_to_workspace\.sh [0-9]' <<<"${short}"; } || fail "--version prints no version"
-bash "${here}/scripts/release.sh" dist 9.9.9 "${tmp}/dist" >/dev/null || fail "release dist failed"
-{ released="$(bash "${tmp}/dist/rust_crate_to_workspace.sh" --version)" &&
-  grep -Eq '^rust_crate_to_workspace\.sh 9\.9\.9 \(([0-9a-f]+(-dirty)?|unknown)\)$' <<<"${released}"; } ||
-  fail "a released script prints no sha"
+{ short="$(rctw -V)" && grep -Eq '^(rust_crate_to_workspace\.sh|evocaslab-crate-to-workspace) [0-9]' <<<"${short}"; } ||
+  fail "--version prints no version"
+# Only the script is a release file.
+if [[ -z ${RCTW_BIN:-} ]]; then
+  bash "${here}/scripts/release.sh" dist 9.9.9 "${tmp}/dist" >/dev/null || fail "release dist failed"
+  { released="$(bash "${tmp}/dist/rust_crate_to_workspace.sh" --version)" &&
+    grep -Eq '^rust_crate_to_workspace\.sh 9\.9\.9 \(([0-9a-f]+(-dirty)?|unknown)\)$' <<<"${released}"; } ||
+    fail "a released script prints no sha"
+fi
 expect_exit() {
   local want="$1" got=0
   shift

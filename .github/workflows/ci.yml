@@ -96,6 +96,19 @@ jobs:
         run: '"$RCTW_BASH" tests/smoke.sh'
       - name: Golden tests
         run: '"$RCTW_BASH" tests/golden.sh'
+      # The Rust port (Rust is on the runners): its unit tests, then the same smoke and golden files as the script,
+      # then both side by side.
+      - name: Build and unit-test the Rust port
+        run: |
+          cargo build --locked
+          cargo test --locked
+          echo "PORT=$PWD/target/debug/evocaslab-crate-to-workspace" >> "$GITHUB_ENV"
+      - name: Smoke test (Rust port)
+        run: RCTW_BIN="$PORT" "$RCTW_BASH" tests/smoke.sh
+      - name: Golden tests (Rust port)
+        run: RCTW_BIN="$PORT" "$RCTW_BASH" tests/golden.sh
+      - name: Parity of the script and the port
+        run: RCTW_BIN="$PORT" "$RCTW_BASH" tests/parity.sh
       - name: Release files build
         run: '"$RCTW_BASH" scripts/release.sh dist "$(scripts/release.sh version)" dist'
 

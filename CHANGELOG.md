@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Rust port with the same behaviour, installed with `cargo install --git`: `cargo crate-to-workspace` and
+  `evocaslab-crate-to-workspace`. The script stays and is still the released file.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
