@@ -7,10 +7,12 @@
 #        UPDATE_GOLDEN=1 tests/golden.sh        rewrite the golden files; review the diff before committing
 # Extra arguments for a fixture go in tests/golden/<fixture>.args (one line).
 # RCTW_BASH=/bin/bash runs the script with another bash (CI checks the macOS system bash 3.2 this way).
+# RCTW_BIN=<path> runs that binary (the Rust port) instead of the script, against the same golden files.
 
 set -o errexit
 set -o pipefail
 set -o nounset
+shopt -s inherit_errexit 2>/dev/null || true # bash 4.4+: set -e inside $(...) too
 
 here="$(cd "$(dirname "$0")/.." && pwd -P)"
 script="${here}/scripts/rust_crate_to_workspace.sh"
@@ -33,10 +35,26 @@ fi
 # Print every file of the tree (git-tracked, sorted), then each Cargo.toml in full.
 # Replace the scratch repository path with <repo> (a plain string match, not a regex).
 mask_repo() {
-  awk -v repo="$1" '{
+  RCTW_MASK="$1" awk 'BEGIN { repo = ENVIRON["RCTW_MASK"] } {
     while ((i = index($0, repo)) > 0) { $0 = substr($0, 1, i - 1) "<repo>" substr($0, i + length(repo)) }
     print
   }'
+}
+
+# A native Windows binary prints C:\... for the folder that Git Bash calls /tmp/...
+mask_native() {
+  local repo="$1" windows
+  windows="$(cd "${repo}" && { pwd -W 2>/dev/null || pwd -P; })"
+  mask_repo "${windows//\//\\}" | mask_repo "${windows}" | mask_repo "${repo}"
+}
+
+# The tool under test.
+rctw() {
+  if [[ -n ${RCTW_BIN:-} ]]; then
+    "${RCTW_BIN}" "$@"
+  else
+    "${RCTW_BASH:-bash}" "${script}" "$@"
+  fi
 }
 
 snapshot() {
@@ -45,17 +63,17 @@ snapshot() {
   if [[ -n ${args} ]]; then
     read -r -a argv <<<"${args}"
   fi
-  dry="$(cd "${repo}" && "${RCTW_BASH:-bash}" "${script}" --dry-run ${argv[@]+"${argv[@]}"} 2>&1)"
+  dry="$(cd "${repo}" && rctw --dry-run ${argv[@]+"${argv[@]}"} 2>&1)"
   if [[ -n "$(git -C "${repo}" status --porcelain)" ]]; then
     echo "FAIL: --dry-run changed the tree of ${repo##*/}" >&2
     return 1
   fi
-  run="$(cd "${repo}" && "${RCTW_BASH:-bash}" "${script}" ${argv[@]+"${argv[@]}"} 2>&1)"
+  run="$(cd "${repo}" && rctw ${argv[@]+"${argv[@]}"} 2>&1)"
   echo "\$ rust_crate_to_workspace.sh --dry-run${args:+ ${args}}"
-  printf '%s\n' "${dry}" | mask_repo "${repo}"
+  printf '%s\n' "${dry}" | mask_native "${repo}"
   echo
   echo "\$ rust_crate_to_workspace.sh${args:+ ${args}}"
-  printf '%s\n' "${run}" | mask_repo "${repo}"
+  printf '%s\n' "${run}" | mask_native "${repo}"
   echo
   echo '$ git status --short'
   git -C "${repo}" status --short

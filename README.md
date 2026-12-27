@@ -12,7 +12,8 @@
 Convert a single-crate Rust repository to a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
-Status: beta. Version `0.x`, released as a single script on GitHub and tested in CI on Linux, macOS and Windows.
+Status: beta. Version `0.x`, released as a single script on GitHub, with a Rust port you install with `cargo`; both are
+tested in CI on Linux, macOS and Windows.
 
 ## In plain words
 
@@ -28,7 +29,21 @@ the updates are lined up for you to inspect and approve first.
 
 ### Install
 
-Download the script of the latest release with its checksum, verify it, read it, then run it:
+With Cargo (Rust 1.85 or newer), from the `main` branch of this repository (the package is not on crates.io):
+
+```shell
+cargo install --locked --git https://github.com/evocaslab/rust_crate_to_workspace evocaslab-crate-to-workspace
+```
+
+This installs `cargo crate-to-workspace` and the same tool as `evocaslab-crate-to-workspace`. It takes the arguments of
+the script shown under [Run](#run) and gives the same result; only `git` is needed besides it:
+
+```shell
+cargo crate-to-workspace --dry-run
+cargo crate-to-workspace . crates
+```
+
+Or use the script, with no build. Download the script of the latest release with its checksum, verify it, read it, then run it:
 
 ```shell
 base=https://github.com/evocaslab/rust_crate_to_workspace/releases/latest/download
@@ -164,7 +179,8 @@ It is safe to run it multiple times. If a workspace is already created, it will 
 It refuses (exit code 1) when the git tree is dirty, `Cargo.toml` is missing, a `[workspace]` already exists, the
 target folder exists, or a `readme`, `build` or target `path` points outside the crate or outside the moved
 folders (the workspace would not build). Wrong usage (an unknown option, too many arguments, an absolute members
-folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk.
+folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk; the installed Rust command
+needs only git.
 
 ### Why move in the "rust" folder?
 
@@ -195,7 +211,8 @@ just q-golden-update   # rewrite tests/golden/*.txt after an intended change; re
 Tests: `tests/smoke.sh` covers every refusal and the command line; `tests/golden.sh` runs the script (dry run, then
 for real) on each crate in `tests/fixtures/` (a single binary, a library with binaries, features with profiles and
 edition 2024, a build script, tests/examples/benches, path dependencies with a `[patch]`, two with `--inherit`), compares the result with
-`tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. CI runs them on Linux, macOS
+`tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. `RCTW_BIN=<binary>` runs both against the
+Rust port (`src/`), and `tests/parity.sh` compares the port with the script file for file. CI runs them on Linux, macOS
 (system bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and more).
 
 ### Releases
@@ -270,7 +287,7 @@ Generated from `needs.yaml` (`needs render`).
 | `git` (tool) | run, develop, test, ci, release | required | the script moves files with `git mv` and stages the result; releases are tags |
 | `awk` (tool) | run, test | required | the script reads Cargo.toml with awk (BSD or GNU) |
 | `curl` (tool) | run | optional | the README downloads the script with curl |
-| `cargo` (tool) | test, ci | required | tests/smoke.sh runs `cargo new` and `cargo check` on the converted crates |
+| `cargo` (tool) | develop, test, ci | required | builds and lints the Rust port; the tests run `cargo new` and `cargo check` on the converted crates |
 | `just` (tool) | develop, ci | required | every command is a recipe; rust-just is installed with uv tool in CI |
 | `prek` (tool) | develop, ci | required | runs the quality gate hooks |
 | `uv` (tool) | develop, ci | required | installs prek and rust-just |

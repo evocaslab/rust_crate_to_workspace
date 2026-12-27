@@ -1,0 +1,32 @@
+[package]
+name = "evocaslab-crate-to-workspace"
+# The released versions live only in CHANGELOG.md; `cargo install --list` shows the installed commit.
+version = "0.0.0-dev"
+edition = "2024"
+rust-version = "1.85"
+description = "Turn a git repository that holds one Rust crate into a cargo workspace"
+license = "MIT"
+repository = "https://github.com/evocaslab/rust_crate_to_workspace"
+# Publishing to crates.io is permanent and waits for the maintainer (docs/decisions/D-261227-cargo-install.md).
+publish = false
+autobins = false
+
+[lib]
+name = "crate_to_workspace"
+
+[[bin]]
+name = "cargo-crate-to-workspace"
+path = "src/bin/cargo-crate-to-workspace.rs"
+
+[[bin]]
+name = "evocaslab-crate-to-workspace"
+path = "src/bin/evocaslab-crate-to-workspace.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
