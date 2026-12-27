@@ -168,4 +168,35 @@ git -C "${repo11}" commit --quiet -am bare
   fail "--inherit without shared keys says nothing"
 if grep -q 'workspace.package' "${repo11}/Cargo.toml"; then fail "empty [workspace.package] written"; fi
 
+# 12. Directories that git does not track stay where they are; no `git mv` fails half way through.
+repo12="$(new_repo untracked)"
+mkdir "${repo12}/tests" "${repo12}/benches"
+rctw "${repo12}" >/dev/null || fail "empty tests/ and benches/ must not stop the conversion"
+[[ -f ${repo12}/rust/untracked/Cargo.toml && -f ${repo12}/rust/untracked/src/main.rs ]] ||
+  fail "empty directories: the crate was not moved"
+
+# 13. A members folder that .gitignore hides is refused before anything moves.
+repo13="$(new_repo ignored)"
+echo "rust/" >>"${repo13}/.gitignore"
+git -C "${repo13}" add -A && git -C "${repo13}" commit --quiet -m ignore
+expect_exit 1 "${repo13}"
+[[ -z "$(git -C "${repo13}" status --porcelain)" && -f ${repo13}/src/main.rs ]] ||
+  fail "ignored members folder: files changed"
+
+# 14. TOML literal (single-quoted) strings and dotted `name.path` keys are read like basic strings.
+repo14="$(new_repo literal)"
+printf "[package]\nname = 'literal'\nversion = '0.1.0'\nedition = '2021'\n\n[dependencies]\nsib.path = '../sib'\n" \
+  >"${repo14}/Cargo.toml"
+git -C "${repo14}" commit --quiet -am literal
+rctw "${repo14}" >/dev/null
+grep -q "^sib.path = '../../../sib'" "${repo14}/rust/literal/Cargo.toml" || fail "literal path dependency not rewritten"
+grep -q '^resolver = "2"' "${repo14}/Cargo.toml" || fail "literal edition: wrong resolver"
+(cd "${repo14}" && cargo check --quiet) || fail "literal strings: workspace does not build"
+
+# 15. A manifest with only a [workspace.*] table is a workspace already.
+repo15="$(new_repo subtable)"
+printf '\n[workspace.dependencies]\n' >>"${repo15}/Cargo.toml"
+git -C "${repo15}" commit --quiet -am subtable
+expect_exit 1 "${repo15}"
+
 echo "OK"
