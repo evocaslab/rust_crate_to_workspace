@@ -100,7 +100,8 @@ case_of() {
 package='[package]\nname = "odd"\nversion = "0.1.0"\n'
 case_of crlf '[package]\r\nname = "odd"\r\nversion = "0.1.0"\r\nedition = "2021"\r\n\r\n[profile.dev]\r\nlto = true\r\n'
 # Git for Windows' awk drops CR, so the script cannot be the reference there.
-if [[ ${OSTYPE} != msys* ]]; then
+crlf_length="$(printf 'a\r\n' | awk '{ print length($0) }')"
+if [[ ${crlf_length} -eq 2 ]]; then
   same "CRLF" "${tmp}/crlf" --inherit
 fi
 case_of blanks "${package}"'include = ["src"]\nauthors = [\n  "a ] # [",\n]\n   \n[profile.release]\nlto = true\n  \n[dependencies]\n\n\n'
