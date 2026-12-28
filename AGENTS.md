@@ -39,7 +39,9 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
   keeps `version="0.0.0-dev"`, which only the release stamps.
 - A behaviour change updates the golden files (`just q-golden-update`) in the same commit; a new kind of crate gets a
   fixture in `tests/fixtures/`. Fixtures use invented names and need no network (path dependencies only).
-- CI runs the tests on Linux, macOS (`/bin/bash` 3.2) and Windows (Git Bash); keep `.gitattributes` LF-only.
+- The gate runs the tests on Linux (the runner's bash and a real bash 3.2, `tests/bash32.sh`) and Windows (Git Bash).
+  macOS (`/bin/bash` 3.2, BSD tools) runs nightly and before a release (`macos.yml`), never in the gate. The test
+  steps live once, in `.github/actions/tests`. Keep `.gitattributes` LF-only.
 - CI actions are pinned to a full commit SHA with a `# vX.Y.Z` comment; Dependabot keeps them and the hooks current.
 - Small personal repo: no review is needed, but `main` takes a change only by a pull request with the required check
   `gate`; conventional commits.
@@ -53,8 +55,8 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
   hook, workflow or release step.
 - T0 commit: the `prek` commit hooks. T1 push: none. T2 landing: a pull request with the required check `gate`. T3 after
   merge: `ci.yml` on `main`; `release.yml` when `CHANGELOG.md` changes. T4 nightly: `nightly.yml` (hooks, smoke and
-  golden tests, a history secret scan; daily). A red T3 or T4 blocks a
-  deploy and a release tag, never a landing.
+  golden tests, a history secret scan; daily) and `macos.yml` (the tests on macOS; daily, and before every release).
+  A red T3 or T4 blocks a deploy and a release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
 - WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then

@@ -1,0 +1,29 @@
+# The tests on a stock Mac (system bash 3.2 and BSD tools): every night on `main`, and before a release (release.yml
+# calls it). Not part of the pull request gate: GitHub often gives no macOS runner, which cancelled the job and failed
+# the gate. ci.yml runs the same tests under bash 3.2 on Linux. A job that got no runner ends as `cancelled` (the
+# tests did not run), a failing test as `failure`. Actions are pinned by full commit SHA, as in ci.yml.
+name: macos
+
+on:
+  schedule:
+    - cron: "41 3 * * *" # 03:41 UTC
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  test-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/.github/actions/tests
+        with:
+          # The system bash 3.2, as on a stock Mac.
+          bash: /bin/bash
