@@ -12,6 +12,12 @@
 Convert a single-crate Rust repository to a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
+<!-- dossier:readme-badges:start -->
+
+[![CI](https://github.com/evocaslab/rust_crate_to_workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/rust_crate_to_workspace/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/tag/evocaslab/rust_crate_to_workspace?sort=semver&label=release)](https://github.com/evocaslab/rust_crate_to_workspace/tags) [![License](https://img.shields.io/github/license/evocaslab/rust_crate_to_workspace)](https://github.com/evocaslab/rust_crate_to_workspace/blob/HEAD/LICENSE.txt) ![MSRV 1.85](https://img.shields.io/badge/MSRV-1.85-blue)
+
+<!-- dossier:readme-badges:end -->
+
 Status: beta. Version `0.x`, released as a single script on GitHub, with a Rust port you install with `cargo`; both are
 tested in CI on Linux, macOS and Windows.
 
