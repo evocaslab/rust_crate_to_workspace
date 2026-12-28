@@ -19,7 +19,7 @@ Convert a single-crate Rust repository to a Cargo workspace in one step: the cra
 <!-- dossier:readme-badges:end -->
 
 Status: beta. Version `0.x`, released as a single script on GitHub, with a Rust port you install with `cargo`; both are
-tested in CI on Linux, macOS and Windows.
+tested in CI on Linux and Windows, and nightly and before each release on macOS.
 
 ## In plain words
 
@@ -220,8 +220,11 @@ Tests: `tests/smoke.sh` covers every refusal and the command line; `tests/golden
 for real) on each crate in `tests/fixtures/` (a single binary, a library with binaries, features with profiles and
 edition 2024, a build script, tests/examples/benches, path dependencies with a `[patch]`, two with `--inherit`), compares the result with
 `tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. `RCTW_BIN=<binary>` runs both against the
-Rust port (`src/`), and `tests/parity.sh` compares the port with the script file for file. CI runs them on Linux, macOS
-(system bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and more).
+Rust port (`src/`), and `tests/parity.sh` compares the port with the script file for file. CI runs them on Linux (the
+runner's bash, and a real bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and
+more). macOS (system bash 3.2, BSD tools) runs the same tests every night and before a release, not on pull requests
+(`.github/workflows/macos.yml`). To run a test under bash 3.2 on Linux x86_64 (needs docker):
+`RCTW_BASH="$(tests/bash32.sh target/bash32)" tests/smoke.sh`.
 
 ### Releases
 
@@ -235,7 +238,8 @@ just rel-cut X.Y.Z     # opens the release pull request and turns on auto-merge
 Unreleased section into `[X.Y.Z] - <today>`, commits, pushes and opens the pull request; `main` takes no direct push.
 The pull request merges itself once the `gate` check passes.
 
-The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version and commit into the script (`--version` prints `X.Y.Z (sha)`),
+The `release` workflow sees a changelog version without a tag, runs the tests on macOS (`macos.yml`; if GitHub gives no
+runner the run is cancelled and nothing is released: re-run it) and on Linux, stamps the version and commit into the script (`--version` prints `X.Y.Z (sha)`),
 writes `SHA256SUMS`, attests the build provenance, and creates the tag and the GitHub release with both files.
 Push-triggered releases need the repository variable `AUTO_RELEASE=true`; a manual run of the workflow always works.
 
@@ -301,6 +305,7 @@ Generated from `needs.yaml` (`needs render`).
 | `uv` (tool) | develop, ci | required | installs prek and rust-just |
 | `node` (tool) | develop, ci | required | the markdownlint and prettier hooks need Node.js on PATH |
 | `gh` (tool) | develop, release | optional | `gh release create` makes the GitHub release from the changelog |
+| `docker` (tool) | develop, ci | optional | tests/bash32.sh takes bash 3.2 from the official image (the gate's bash 3.2 leg) |
 | `raw.githubusercontent.com,github.com` (network) | run, develop, test, ci | required | the script is fetched from GitHub; prek fetches hook repos |
 <!-- needs:end -->
 <!-- prettier-ignore-end -->
