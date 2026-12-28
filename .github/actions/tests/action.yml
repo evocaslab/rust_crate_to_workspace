@@ -1,0 +1,56 @@
+# The tests of one operating system and bash, shared by the gate (ci.yml) and the macOS nightly (macos.yml).
+# The caller checks the repository out first.
+name: tests
+description: Smoke, golden, unit and parity tests of the script and the Rust port, and a build of the release files.
+
+inputs:
+  bash:
+    description: The shell the script and the tests run with.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Every converted fixture must pass `cargo check` (Rust and git are on the runners).
+    - name: Smoke test
+      shell: bash
+      env:
+        RCTW_BASH: ${{ inputs.bash }}
+      run: '"$RCTW_BASH" tests/smoke.sh'
+    - name: Golden tests
+      shell: bash
+      env:
+        RCTW_BASH: ${{ inputs.bash }}
+      run: '"$RCTW_BASH" tests/golden.sh'
+    # The Rust port (Rust is on the runners): its unit tests, then the same smoke and golden files as the script,
+    # then both side by side.
+    - name: Build and unit-test the Rust port
+      id: port
+      shell: bash
+      run: |
+        cargo build --locked
+        cargo test --locked
+        echo "path=$PWD/target/debug/evocaslab-crate-to-workspace" >> "$GITHUB_OUTPUT"
+    - name: Smoke test (Rust port)
+      shell: bash
+      env:
+        RCTW_BASH: ${{ inputs.bash }}
+        RCTW_BIN: ${{ steps.port.outputs.path }}
+      run: '"$RCTW_BASH" tests/smoke.sh'
+    - name: Golden tests (Rust port)
+      shell: bash
+      env:
+        RCTW_BASH: ${{ inputs.bash }}
+        RCTW_BIN: ${{ steps.port.outputs.path }}
+      run: '"$RCTW_BASH" tests/golden.sh'
+    - name: Parity of the script and the port
+      shell: bash
+      env:
+        RCTW_BASH: ${{ inputs.bash }}
+        RCTW_BIN: ${{ steps.port.outputs.path }}
+      run: '"$RCTW_BASH" tests/parity.sh'
+    - name: Release files build
+      shell: bash
+      env:
+        RCTW_BASH: ${{ inputs.bash }}
+      run: '"$RCTW_BASH" scripts/release.sh dist "$(scripts/release.sh version)" dist'
