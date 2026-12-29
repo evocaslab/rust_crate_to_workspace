@@ -3,4 +3,4 @@ kind: component
 name: "T4 nightly (nightly.yml)"
 tags: [tier]
 lane: Nightly
-description: "`.github/workflows/nightly.yml`, daily 03:23 UTC: the prek hooks, the smoke and golden tests, the port's unit and parity tests and a whole-history secret scan, with the uv cache of the hook config. `macos.yml`, daily 03:41 UTC: the gate's tests on macOS (system bash 3.2, BSD tools); a job that got no runner ends cancelled, not passed. Dependabot also opens weekly pull requests (actions, hooks; 7-day cooldown)."
+description: "`.github/workflows/nightly.yml`, daily 03:23 UTC: the prek hooks, the smoke and golden tests, the port's unit and parity tests and a whole-history secret scan, with the uv cache of the hook config. `macos.yml`, daily 03:41 UTC: the gate's tests on macOS (system bash 3.2, BSD tools); a job that got no runner ends cancelled, and the `verdict` job fails as not run. Dependabot also opens weekly pull requests (actions, hooks; 7-day cooldown)."
