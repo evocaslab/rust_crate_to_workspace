@@ -14,6 +14,17 @@ Public tools that are not written in Rust are to move to Rust. This one is a bas
 [D-261223-cargo-subcommand](D-261223-cargo-subcommand.md). The choice of distribution was delegated: port it and
 support `cargo install` only; release binaries need the maintainer's yes.
 
+## Considered options
+
+| Option                                  | Why chosen or not                                |
+| --------------------------------------- | ------------------------------------------------ |
+| **`cargo install --locked --git` only** | no release binaries, nothing permanent published |
+| Release binaries                        | not chosen: they need the maintainer's yes       |
+| A crates.io publish                     | not chosen: a published version is permanent     |
+
+For reading `Cargo.toml`, the port keeps the script's line-based reading so that both give equal results; a TOML parser
+is possible once the script is retired.
+
 ## Decision
 
 - The port lives in `src/`, with no dependencies. Package `evocaslab-crate-to-workspace`, commands
