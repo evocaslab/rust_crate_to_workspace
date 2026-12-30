@@ -12,7 +12,14 @@
 Convert a single-crate Rust repository to a Cargo workspace in one step: the crate moves into a members folder
 (`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
-Status: beta. Version `0.x`, released as a single script on GitHub and tested in CI on Linux, macOS and Windows.
+<!-- dossier:readme-badges:start -->
+
+[![CI](https://github.com/evocaslab/rust_crate_to_workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/rust_crate_to_workspace/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/tag/evocaslab/rust_crate_to_workspace?sort=semver&label=release)](https://github.com/evocaslab/rust_crate_to_workspace/tags) [![License](https://img.shields.io/github/license/evocaslab/rust_crate_to_workspace)](https://github.com/evocaslab/rust_crate_to_workspace/blob/HEAD/LICENSE.txt) ![MSRV 1.85](https://img.shields.io/badge/MSRV-1.85-blue)
+
+<!-- dossier:readme-badges:end -->
+
+Status: beta. Version `0.x`, released as a single script on GitHub, with a Rust port you install with `cargo`; both are
+tested in CI on Linux and Windows, and nightly and before each release on macOS.
 
 ## In plain words
 
@@ -28,7 +35,21 @@ the updates are lined up for you to inspect and approve first.
 
 ### Install
 
-Download the script of the latest release with its checksum, verify it, read it, then run it:
+With Cargo (Rust 1.85 or newer), from the `main` branch of this repository (the package is not on crates.io):
+
+```shell
+cargo install --locked --git https://github.com/evocaslab/rust_crate_to_workspace evocaslab-crate-to-workspace
+```
+
+This installs `cargo crate-to-workspace` and the same tool as `evocaslab-crate-to-workspace`. It takes the arguments of
+the script shown under [Run](#run) and gives the same result; only `git` is needed besides it:
+
+```shell
+cargo crate-to-workspace --dry-run
+cargo crate-to-workspace . crates
+```
+
+Or use the script, with no build. Download the script of the latest release with its checksum, verify it, read it, then run it:
 
 ```shell
 base=https://github.com/evocaslab/rust_crate_to_workspace/releases/latest/download
@@ -163,8 +184,11 @@ It is safe to run it multiple times. If a workspace is already created, it will 
 
 It refuses (exit code 1) when the git tree is dirty, `Cargo.toml` is missing, a `[workspace]` already exists, the
 target folder exists, or a `readme`, `build` or target `path` points outside the crate or outside the moved
-folders (the workspace would not build). Wrong usage (an unknown option, too many arguments, an absolute members
-folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk.
+folders (the workspace would not build). It also refuses, before moving anything, when git tracks no file in `src` or
+does not track `Cargo.toml`, when `.gitignore` hides the new crate folder, or when the package name is not a crate
+name. A `tests`, `benches` or `examples` folder with no tracked file (for example an empty one) stays where it is, with
+a warning. Wrong usage (an unknown option, too many arguments, an absolute members
+folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk. The installed Rust command needs only git.
 
 ### Why move in the "rust" folder?
 
@@ -195,8 +219,12 @@ just q-golden-update   # rewrite tests/golden/*.txt after an intended change; re
 Tests: `tests/smoke.sh` covers every refusal and the command line; `tests/golden.sh` runs the script (dry run, then
 for real) on each crate in `tests/fixtures/` (a single binary, a library with binaries, features with profiles and
 edition 2024, a build script, tests/examples/benches, path dependencies with a `[patch]`, two with `--inherit`), compares the result with
-`tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. CI runs them on Linux, macOS
-(system bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and more).
+`tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. `RCTW_BIN=<binary>` runs both against the
+Rust port (`src/`), and `tests/parity.sh` compares the port with the script file for file. CI runs them on Linux (the
+runner's bash, and a real bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and
+more). macOS (system bash 3.2, BSD tools) runs the same tests every night and before a release, not on pull requests
+(`.github/workflows/macos.yml`). To run a test under bash 3.2 on Linux x86_64 (needs docker):
+`RCTW_BASH="$(tests/bash32.sh target/bash32)" tests/smoke.sh`.
 
 ### Releases
 
@@ -210,7 +238,8 @@ just rel-cut X.Y.Z     # opens the release pull request and turns on auto-merge
 Unreleased section into `[X.Y.Z] - <today>`, commits, pushes and opens the pull request; `main` takes no direct push.
 The pull request merges itself once the `gate` check passes.
 
-The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version and commit into the script (`--version` prints `X.Y.Z (sha)`),
+The `release` workflow sees a changelog version without a tag, runs the tests on macOS (`macos.yml`; if GitHub gives no
+runner the run is cancelled and nothing is released: re-run it) and on Linux, stamps the version and commit into the script (`--version` prints `X.Y.Z (sha)`),
 writes `SHA256SUMS`, attests the build provenance, and creates the tag and the GitHub release with both files.
 Push-triggered releases need the repository variable `AUTO_RELEASE=true`; a manual run of the workflow always works.
 
@@ -270,12 +299,13 @@ Generated from `needs.yaml` (`needs render`).
 | `git` (tool) | run, develop, test, ci, release | required | the script moves files with `git mv` and stages the result; releases are tags |
 | `awk` (tool) | run, test | required | the script reads Cargo.toml with awk (BSD or GNU) |
 | `curl` (tool) | run | optional | the README downloads the script with curl |
-| `cargo` (tool) | test, ci | required | tests/smoke.sh runs `cargo new` and `cargo check` on the converted crates |
+| `cargo` (tool) | develop, test, ci | required | builds and lints the Rust port; the tests run `cargo new` and `cargo check` on the converted crates |
 | `just` (tool) | develop, ci | required | every command is a recipe; rust-just is installed with uv tool in CI |
 | `prek` (tool) | develop, ci | required | runs the quality gate hooks |
 | `uv` (tool) | develop, ci | required | installs prek and rust-just |
 | `node` (tool) | develop, ci | required | the markdownlint and prettier hooks need Node.js on PATH |
 | `gh` (tool) | develop, release | optional | `gh release create` makes the GitHub release from the changelog |
+| `docker` (tool) | develop, ci | optional | tests/bash32.sh takes bash 3.2 from the official image (the gate's bash 3.2 leg) |
 | `raw.githubusercontent.com,github.com` (network) | run, develop, test, ci | required | the script is fetched from GitHub; prek fetches hook repos |
 <!-- needs:end -->
 <!-- prettier-ignore-end -->

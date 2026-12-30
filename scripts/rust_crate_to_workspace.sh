@@ -125,21 +125,27 @@ fi
 
 [[ -f Cargo.toml ]] || die "Cargo.toml not found."
 
-if grep -Eq '^[[:space:]]*\[workspace\]' Cargo.toml; then
+if grep -Eq '^[[:space:]]*\[[[:space:]]*workspace[[:space:]]*[].]' Cargo.toml; then
   die "Workspace already exists."
 fi
 
-# The first `name = "..."` inside the [package] table.
-crate_name="$(awk '
-  /^[[:space:]]*\[/ { in_package = ($0 ~ /^[[:space:]]*\[package\]/) }
-  in_package && /^[[:space:]]*name[[:space:]]*=/ {
-    sub(/^[^"]*"/, "")
-    sub(/".*$/, "")
-    print
-    exit
-  }
-' Cargo.toml)"
+# The string value of `<key> = "..."` (or '...') inside the [package] table.
+package_string() {
+  awk -v key="$1" '
+    /^[[:space:]]*\[/ { in_package = ($0 ~ /^[[:space:]]*\[package\]/) }
+    in_package && $0 ~ ("^[[:space:]]*" key "[[:space:]]*=[[:space:]]*[\"\047]") {
+      sub(/^[^=]*=[[:space:]]*/, "")
+      quote = substr($0, 1, 1)
+      $0 = substr($0, 2)
+      sub(quote ".*$", "")
+      print
+      exit
+    }
+  ' Cargo.toml
+}
+crate_name="$(package_string name)"
 [[ -n ${crate_name} ]] || die "No [package] name in Cargo.toml."
+[[ ${crate_name} != *[!A-Za-z0-9_-]* ]] || die "[package] name '${crate_name}' is not a crate name."
 
 echo "Name of the crate is: '${crate_name}'"
 
@@ -147,17 +153,18 @@ new_folder_for_crate="${parent_folder_name}/${crate_name}"
 [[ ! -e ${new_folder_for_crate} ]] || die "'${new_folder_for_crate}' already exists."
 [[ -d src ]] || die "src folder not found."
 
+# A link would take the writes elsewhere: the manifest is rewritten and the crate is moved.
+[[ ! -L Cargo.toml ]] || die "Cargo.toml is a symbolic link; replace it with the file first."
+IFS=/ read -r -a folder_parts <<<"${parent_folder_name}"
+walked=""
+for folder_part in "${folder_parts[@]}"; do
+  walked="${walked:+${walked}/}${folder_part}"
+  [[ ! -L ${walked} ]] || die "'${walked}' is a symbolic link; choose a real folder."
+done
+
 # The workspace resolver that keeps the crate's feature resolution: edition 2021 means "2", 2024 means "3",
 # older editions (or none) mean "1".
-edition="$(awk '
-  /^[[:space:]]*\[/ { in_package = ($0 ~ /^[[:space:]]*\[package\]/) }
-  in_package && /^[[:space:]]*edition[[:space:]]*=[[:space:]]*"/ {
-    sub(/^[^"]*"/, "")
-    sub(/".*$/, "")
-    print
-    exit
-  }
-' Cargo.toml)"
+edition="$(package_string edition)"
 case "${edition}" in
   2015 | 2018 | "") resolver="1" ;;
   2021) resolver="2" ;;
@@ -173,13 +180,15 @@ manifest_paths="$(awk '
     else if ($0 ~ /^[[:space:]]*\[(lib|\[bin|\[example|\[test|\[bench)\]+/) { section = "target" }
     next
   }
-  section != "" && /^[[:space:]]*(build|readme|path)[[:space:]]*=[[:space:]]*"/ {
+  section != "" && /^[[:space:]]*(build|readme|path)[[:space:]]*=[[:space:]]*["\047]/ {
     key = $0
     sub(/^[[:space:]]*/, "", key)
     sub(/[[:space:]]*=.*$/, "", key)
     value = $0
-    sub(/^[^"]*"/, "", value)
-    sub(/".*$/, "", value)
+    sub(/^[^=]*=[[:space:]]*/, "", value)
+    quote = substr(value, 1, 1)
+    value = substr(value, 2)
+    sub(quote ".*$", "", value)
     if ((section == "package" && key != "path") || (section == "target" && key == "path")) {
       print key "\t" value
     }
@@ -189,10 +198,16 @@ manifest_paths="$(awk '
 # The package-owned paths that move with Cargo.toml (when they exist).
 moved_paths=""
 for candidate in src tests benches examples build.rs; do
-  if [[ -e ${candidate} ]]; then
+  # `git mv` fails on what git does not track (an empty or ignored folder), after earlier moves are done.
+  tracked="$(git ls-files -- "${candidate}")"
+  if [[ -n ${tracked} ]]; then
     moved_paths="${moved_paths}${candidate} "
+  elif [[ -e ${candidate} ]]; then
+    echo "Warning: ${candidate} has no file tracked by git; it stays where it is." >&2
   fi
 done
+[[ " ${moved_paths}" == *" src "* ]] || die "src has no file tracked by git."
+git ls-files --error-unmatch -- Cargo.toml >/dev/null 2>&1 || die "Cargo.toml is not tracked by git."
 
 readme_to_copy=""
 while IFS=$'\t' read -r kind value; do
@@ -232,6 +247,13 @@ if [[ -n ${readme_to_copy} && ! -f ${readme_to_copy} ]]; then
   readme_to_copy=""
 fi
 
+# `git add` refuses an ignored path, which would stop the run after the files had moved.
+for target in Cargo.toml ${readme_to_copy:+"${readme_to_copy}"}; do
+  if git check-ignore -q -- "${new_folder_for_crate}/${target}"; then
+    die "'${new_folder_for_crate}/${target}' is ignored by git (check .gitignore)."
+  fi
+done
+
 # Split the manifest: root-only tables ([profile.*], [patch.*], [replace]) go to the workspace manifest, the rest
 # stays with the member. `want` is "root" or "member".
 split_manifest() {
@@ -259,7 +281,7 @@ rewrite_path_dependencies() {
     in_deps && !/^[[:space:]]*\[/ {
       out = ""
       rest = $0
-      while (match(rest, /(^|[[:space:]{,])path[[:space:]]*=[[:space:]]*"/)) {
+      while (match(rest, /(^|[[:space:]{,.])path[[:space:]]*=[[:space:]]*["\047]/)) {
         out = out substr(rest, 1, RSTART + RLENGTH - 1)
         rest = substr(rest, RSTART + RLENGTH)
         if (rest !~ /^\// && rest !~ /^[A-Za-z]:/) {

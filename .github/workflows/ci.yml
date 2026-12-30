@@ -26,7 +26,7 @@ jobs:
   hooks:
     # Every prek hook: shellcheck, shfmt, markdownlint, prettier, zizmor, gitleaks, needs.yaml.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -59,28 +59,26 @@ jobs:
           SKIP: pre-commit-update
 
   test:
-    # Smoke and golden tests; every converted fixture must pass `cargo check` (Rust and git are on the runners).
+    # The tests are in .github/actions/tests; macOS runs them in macos.yml (nightly and before a release).
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             bash: bash
-          - os: macos-latest
-            # The system bash 3.2 and BSD tools, as on a stock Mac.
-            bash: /bin/bash
+          - os: ubuntu-latest
+            # Real bash 3.2, as on a stock Mac (tests/bash32.sh); the tools stay GNU.
+            bash: "3.2"
           - os: windows-latest
             # Git for Windows bash.
             bash: bash
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
     defaults:
       run:
         shell: bash
-    env:
-      RCTW_BASH: ${{ matrix.bash }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,12 +92,17 @@ jobs:
         env:
           BASE: ${{ inputs.base }}
         run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
-      - name: Smoke test
-        run: '"$RCTW_BASH" tests/smoke.sh'
-      - name: Golden tests
-        run: '"$RCTW_BASH" tests/golden.sh'
-      - name: Release files build
-        run: '"$RCTW_BASH" scripts/release.sh dist "$(scripts/release.sh version)" dist'
+      - name: bash 3.2 (the macOS system bash version)
+        id: bash32
+        if: matrix.bash == '3.2'
+        run: |
+          path="$(tests/bash32.sh "$RUNNER_TEMP/bash32")"
+          # shellcheck disable=SC2016 # expanded by the bash under test
+          "$path" -c 'echo "BASH_VERSION=$BASH_VERSION"; [[ $BASH_VERSION == 3.2.* ]]'
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/tests
+        with:
+          bash: ${{ steps.bash32.outputs.path || matrix.bash }}
 
   gate:
     # The one required status check of the branch ruleset: green only when every job above is green.

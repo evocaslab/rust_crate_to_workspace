@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test: run the script on scratch `cargo new` crates and check the result.
 # Usage: tests/smoke.sh   (needs cargo and git)
+# RCTW_BIN=<path> tests that binary (the Rust port) instead of the script.
 
 set -o errexit
 set -o pipefail
@@ -14,7 +15,11 @@ trap 'rm -rf "${tmp}"' EXIT
 
 # The bash under test: RCTW_BASH=/bin/bash checks the macOS system bash 3.2.
 rctw() {
-  "${RCTW_BASH:-bash}" "${script}" "$@"
+  if [[ -n ${RCTW_BIN:-} ]]; then
+    "${RCTW_BIN}" "$@"
+  else
+    "${RCTW_BASH:-bash}" "${script}" "$@"
+  fi
 }
 
 fail() {
@@ -128,11 +133,15 @@ member8="${repo8}/crates/rust/pathdeps"
 # 9. Command line: help, version, wrong usage (exit 2), and a dry run that refuses like a real run.
 # The output is captured first: the exit status still counts and grep -q reads no pipe.
 { help="$(rctw --help)" && grep -q '^Usage: ' <<<"${help}"; } || fail "--help prints no usage"
-{ short="$(rctw -V)" && grep -Eq '^rust_crate_to_workspace\.sh [0-9]' <<<"${short}"; } || fail "--version prints no version"
-bash "${here}/scripts/release.sh" dist 9.9.9 "${tmp}/dist" >/dev/null || fail "release dist failed"
-{ released="$(bash "${tmp}/dist/rust_crate_to_workspace.sh" --version)" &&
-  grep -Eq '^rust_crate_to_workspace\.sh 9\.9\.9 \(([0-9a-f]+(-dirty)?|unknown)\)$' <<<"${released}"; } ||
-  fail "a released script prints no sha"
+{ short="$(rctw -V)" && grep -Eq '^(rust_crate_to_workspace\.sh|evocaslab-crate-to-workspace) [0-9]' <<<"${short}"; } ||
+  fail "--version prints no version"
+# Only the script is a release file.
+if [[ -z ${RCTW_BIN:-} ]]; then
+  bash "${here}/scripts/release.sh" dist 9.9.9 "${tmp}/dist" >/dev/null || fail "release dist failed"
+  { released="$(bash "${tmp}/dist/rust_crate_to_workspace.sh" --version)" &&
+    grep -Eq '^rust_crate_to_workspace\.sh 9\.9\.9 \(([0-9a-f]+(-dirty)?|unknown)\)$' <<<"${released}"; } ||
+    fail "a released script prints no sha"
+fi
 expect_exit() {
   local want="$1" got=0
   shift
@@ -167,5 +176,58 @@ git -C "${repo11}" commit --quiet -am bare
 { bare="$(rctw --inherit "${repo11}" 2>&1)" && grep -q '^Nothing to inherit' <<<"${bare}"; } ||
   fail "--inherit without shared keys says nothing"
 if grep -q 'workspace.package' "${repo11}/Cargo.toml"; then fail "empty [workspace.package] written"; fi
+
+# 12. Directories that git does not track stay where they are; no `git mv` fails half way through.
+repo12="$(new_repo untracked)"
+mkdir "${repo12}/tests" "${repo12}/benches"
+rctw "${repo12}" >/dev/null || fail "empty tests/ and benches/ must not stop the conversion"
+[[ -f ${repo12}/rust/untracked/Cargo.toml && -f ${repo12}/rust/untracked/src/main.rs ]] ||
+  fail "empty directories: the crate was not moved"
+
+# 13. A members folder that .gitignore hides is refused before anything moves.
+repo13="$(new_repo ignored)"
+echo "rust/" >>"${repo13}/.gitignore"
+git -C "${repo13}" add -A && git -C "${repo13}" commit --quiet -m ignore
+expect_exit 1 "${repo13}"
+[[ -z "$(git -C "${repo13}" status --porcelain)" && -f ${repo13}/src/main.rs ]] ||
+  fail "ignored members folder: files changed"
+
+# 14. TOML literal (single-quoted) strings and dotted `name.path` keys are read like basic strings.
+repo14="$(new_repo literal)"
+printf "[package]\nname = 'literal'\nversion = '0.1.0'\nedition = '2021'\n\n[dependencies]\nsib.path = '../sib'\n" \
+  >"${repo14}/Cargo.toml"
+git -C "${repo14}" commit --quiet -am literal
+rctw "${repo14}" >/dev/null
+grep -q "^sib.path = '../../../sib'" "${repo14}/rust/literal/Cargo.toml" || fail "literal path dependency not rewritten"
+grep -q '^resolver = "2"' "${repo14}/Cargo.toml" || fail "literal edition: wrong resolver"
+(cd "${repo14}" && cargo check --quiet) || fail "literal strings: workspace does not build"
+
+# 15. A manifest with only a [workspace.*] table is a workspace already.
+repo15="$(new_repo subtable)"
+printf '\n[workspace.dependencies]\n' >>"${repo15}/Cargo.toml"
+git -C "${repo15}" commit --quiet -am subtable
+expect_exit 1 "${repo15}"
+
+# 16. A link never leads a write out of the crate: the manifest and the members folder.
+mkdir "${tmp}/linktarget"
+repo16="$(new_repo linked)"
+printf '[package]\nname = "linked"\nversion = "0.1.0"\n\n[profile.release]\nlto = true\n' >"${tmp}/linktarget/Cargo.toml"
+cp "${tmp}/linktarget/Cargo.toml" "${tmp}/linktarget.before"
+rm "${repo16}/Cargo.toml"
+ln -s "${tmp}/linktarget/Cargo.toml" "${repo16}/Cargo.toml"
+git -C "${repo16}" commit --quiet -am link
+# Git for Windows copies instead of linking unless developer mode is on: nothing to test then.
+if [[ -L ${repo16}/Cargo.toml ]]; then
+  expect_exit 1 "${repo16}"
+  cmp -s "${tmp}/linktarget.before" "${tmp}/linktarget/Cargo.toml" || fail "linked manifest: the file outside changed"
+
+  repo17="$(new_repo linkfolder)"
+  mkdir "${tmp}/elsewhere"
+  ln -s "${tmp}/elsewhere" "${repo17}/rust"
+  git -C "${repo17}" add -A && git -C "${repo17}" commit --quiet -m link
+  expect_exit 1 "${repo17}"
+  [[ -z "$(ls "${tmp}/elsewhere")" && -z "$(git -C "${repo17}" status --porcelain)" ]] ||
+    fail "linked members folder: files changed"
+fi
 
 echo "OK"

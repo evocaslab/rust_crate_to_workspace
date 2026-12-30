@@ -5,6 +5,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Rust port with the same behaviour, installed with `cargo install --git`: `cargo crate-to-workspace` and
+  `evocaslab-crate-to-workspace`. The script stays and is still the released file.
+
+### Fixed
+
+- The paths that will be written are checked first; a symbolic link among them is refused.
+- An empty or git-ignored `tests`, `benches`, `examples` or `build.rs` no longer stops the run half way, with `src`
+  already moved; it stays where it is, with a warning. A crate folder hidden by `.gitignore` is refused before
+  anything moves.
+- Single-quoted TOML strings are read: `name = 'x'` no longer creates a folder named `name = 'x'`, and a
+  single-quoted `edition` and `path` keep the right resolver and are rewritten. Dotted `dependency.path` keys are
+  rewritten too.
+- A manifest with only `[workspace.*]` tables counts as an existing workspace and is refused.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

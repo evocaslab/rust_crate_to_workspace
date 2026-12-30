@@ -1,8 +1,9 @@
 # rust_crate_to_workspace: instructions for AI agents
 
-A single bash script, `scripts/rust_crate_to_workspace.sh`, that turns a git-tracked Rust crate into a cargo
-workspace (`src` and `Cargo.toml` move to `<folder>/<crate>/` with `git mv`, a workspace `Cargo.toml` is staged).
-Users download it as one file and run it, so it must stay a single self-contained file. Docs never pipe a download
+A bash script, `scripts/rust_crate_to_workspace.sh`, and its Rust port in `src/`, that turn a git-tracked Rust crate
+into a cargo workspace (`src` and `Cargo.toml` move to `<folder>/<crate>/` with `git mv`, a workspace `Cargo.toml` is
+staged). Users download the script as one file and run it, so it must stay a single self-contained file; the port is
+installed with `cargo install --git` ([decision](docs/decisions/D-261227-cargo-install.md)). Docs never pipe a download
 into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 
 - The README is the front door: it starts with how to run the repo and is updated in the same commit as any change to a command, recipe, config key, check or layout; run its Quick start once before landing ([HQ docs-match-code](https://github.com/evocaslab/hq/blob/main/practices/docs-match-code.md#the-readme-is-the-front-door)).
@@ -14,7 +15,8 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 - `just q-check`: the full gate (every prek hook on all files, then the tests). It must pass before committing.
   Prek fixers rewrite files; run it again until it passes.
 - `just q-test`: `tests/smoke.sh` (scratch `cargo new` crates, every refusal, the command line), then
-  `tests/golden.sh` (the fixture crates in `tests/fixtures/` against `tests/golden/*.txt`, each result `cargo check`ed).
+  `tests/golden.sh` (the fixture crates in `tests/fixtures/` against `tests/golden/*.txt`, each result `cargo check`ed), then
+  `tests/release.sh`, `cargo test` and `tests/parity.sh` (the port against the script).
 - `just q-golden-update [fixture...]`: rewrite the golden files after an intended behaviour change; review the diff.
 - `just rel-cut X.Y.Z`: release by pull request (changelog cut on `release/vX.Y.Z`, auto-merge); `just rel-dist` builds
   the release files locally.
@@ -24,6 +26,8 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 
 ## Rules
 
+- A behaviour change goes into the script and the port (`src/`) in the same commit; `tests/parity.sh` compares them.
+  The port stays free of dependencies, and release binaries or a crates.io publish need the maintainer's yes.
 - Script: `set -o errexit -o pipefail -o nounset`, quoted expansions, bash 3.2 (macOS) and BSD/GNU portable tools
   only (no `mkdir --parents`, `grep \s`, `realpath`). shellcheck `enable=all`, shfmt. Fix the warning, do not silence it.
 - The script refuses (exit 1, message on stderr) on a dirty git tree, a missing `Cargo.toml`, an existing
@@ -35,7 +39,9 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
   keeps `version="0.0.0-dev"`, which only the release stamps.
 - A behaviour change updates the golden files (`just q-golden-update`) in the same commit; a new kind of crate gets a
   fixture in `tests/fixtures/`. Fixtures use invented names and need no network (path dependencies only).
-- CI runs the tests on Linux, macOS (`/bin/bash` 3.2) and Windows (Git Bash); keep `.gitattributes` LF-only.
+- The gate runs the tests on Linux (the runner's bash and a real bash 3.2, `tests/bash32.sh`) and Windows (Git Bash).
+  macOS (`/bin/bash` 3.2, BSD tools) runs nightly and before a release (`macos.yml`), never in the gate. The test
+  steps live once, in `.github/actions/tests`. Keep `.gitattributes` LF-only.
 - CI actions are pinned to a full commit SHA with a `# vX.Y.Z` comment; Dependabot keeps them and the hooks current.
 - Small personal repo: no review is needed, but `main` takes a change only by a pull request with the required check
   `gate`; conventional commits.
@@ -49,8 +55,8 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
   hook, workflow or release step.
 - T0 commit: the `prek` commit hooks. T1 push: none. T2 landing: a pull request with the required check `gate`. T3 after
   merge: `ci.yml` on `main`; `release.yml` when `CHANGELOG.md` changes. T4 nightly: `nightly.yml` (hooks, smoke and
-  golden tests, a history secret scan; daily). A red T3 or T4 blocks a
-  deploy and a release tag, never a landing.
+  golden tests, a history secret scan; daily) and `macos.yml` (the tests on macOS; daily, and before every release).
+  A red T3 or T4 blocks a deploy and a release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
 - WIP is committed and pushed to the work branch too. An unlanded or WIP branch merges `origin/main` first, then

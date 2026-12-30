@@ -74,6 +74,29 @@ repos:
         # Manual stage: a commit must not move hook revisions.
         stages: [manual]
 
+  - repo: https://github.com/evocaslab/dossier
+    # The generated README badges match the repo.
+    rev: v0.10.0
+    hooks:
+      - id: dossier
+        args: [readme-current]
+
+  - repo: local
+    hooks:
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --check
+        language: system
+        types: [rust]
+        pass_filenames: false
+      - id: cargo-clippy
+        name: cargo clippy
+        entry: cargo clippy --locked --all-targets -- -D warnings
+        language: system
+        files: (\.rs|^Cargo\.(toml|lock))$
+        exclude: ^tests/fixtures/
+        pass_filenames: false
+
   - repo: local
     hooks:
       - id: needs-fresh

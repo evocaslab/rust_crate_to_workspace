@@ -104,6 +104,12 @@ gh api repos/evocaslab/rust_crate_to_workspace --jq .stargazers_count
 gh api repos/evocaslab/rust_crate_to_workspace/releases --jq '.[] | .tag_name, (.assets[] | .name, .download_count)'
 ```
 
+## Follow-up (2026-12-27)
+
+The Rust rewrite that reopens this record exists. [D-261227-cargo-install](D-261227-cargo-install.md) replaces the
+"publish nothing" choice for `cargo install --git`; crates.io stays unpublished. Unlike the plan above, the script
+stays next to the port for now.
+
 ## Sources
 
 All read on 2026-12-23.

@@ -14,7 +14,6 @@
 
 # Rust (scratch crates made by hand while testing)
 target/
-Cargo.lock
 
 # Release files built by `just rel-dist`
 dist/

@@ -35,9 +35,9 @@ needs:
     fix: install curl
   - kind: tool
     name: cargo
-    contexts: [test, ci]
+    contexts: [develop, test, ci]
     level: required
-    why: tests/smoke.sh runs `cargo new` and `cargo check` on the converted crates
+    why: builds and lints the Rust port; the tests run `cargo new` and `cargo check` on the converted crates
     check: command
     fix: install rustup (https://rustup.rs)
   - kind: tool
@@ -77,6 +77,14 @@ needs:
     fallback: use the GitHub web UI
     check: command
     fix: install GitHub CLI, then gh auth login
+  - kind: tool
+    name: docker
+    contexts: [develop, ci]
+    level: optional
+    why: tests/bash32.sh takes bash 3.2 from the official image (the gate's bash 3.2 leg)
+    fallback: without it, run the tests with the system bash; CI covers 3.2
+    check: command
+    fix: install Docker Engine (https://docs.docker.com/engine/install/)
   - kind: network
     contexts: [run, develop, test, ci]
     level: required

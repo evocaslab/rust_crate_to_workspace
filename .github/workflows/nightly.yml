@@ -42,5 +42,9 @@ jobs:
         run: bash tests/smoke.sh
       - name: Golden tests
         run: bash tests/golden.sh
+      - name: Unit and parity tests of the Rust port
+        run: |
+          cargo test --locked
+          bash tests/parity.sh
       - name: Scan the whole history for secrets
         run: uvx prek run gitleaks-history --hook-stage manual --all-files

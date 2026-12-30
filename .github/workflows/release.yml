@@ -1,5 +1,5 @@
-# Auto-release: when CHANGELOG.md on main has a version heading with no tag yet, test, build the stamped script and
-# SHA256SUMS, attest their build provenance, and create the tag and the GitHub release from the changelog section.
+# Auto-release: when CHANGELOG.md on main has a version heading with no tag yet, test (on macOS too, macos.yml), build
+# the stamped script and SHA256SUMS, attest their build provenance, and create the tag and the GitHub release from the changelog section.
 # Start a release with `just rel-cut X.Y.Z` (a pull request that merges itself). There is no package registry.
 # Push-triggered runs need the repository variable AUTO_RELEASE=true; a manual run (workflow_dispatch) always works.
 name: release
@@ -17,13 +17,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  # Is there anything to release? Most CHANGELOG.md pushes only add Unreleased entries: they must not wait for macOS.
+  version:
     if: github.event_name == 'workflow_dispatch' || vars.AUTO_RELEASE == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the tag and the release
-      id-token: write # sign the attestation (Sigstore)
-      attestations: write # store the attestation
+      contents: read
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,28 +42,44 @@ jobs:
             echo "release=true" >>"$GITHUB_OUTPUT"
           fi
           echo "version=${version}" >>"$GITHUB_OUTPUT"
+
+  # The macOS tests, before every release. No runner: the run is cancelled and nothing is released; run it again.
+  macos:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: $/.github/workflows/macos.yml
+
+  release:
+    needs: [version, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+      id-token: write # sign the attestation (Sigstore)
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Tests
-        if: steps.version.outputs.release == 'true'
         run: |
           tests/smoke.sh
           tests/golden.sh
       - name: Build the release files
-        if: steps.version.outputs.release == 'true'
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           scripts/release.sh dist "$VERSION" dist
           scripts/release.sh notes "$VERSION" >notes.md
       - name: Attest build provenance
-        if: steps.version.outputs.release == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/rust_crate_to_workspace.sh
       - name: Create the tag and the release
-        if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: >-
           gh release create "v$VERSION" dist/rust_crate_to_workspace.sh dist/SHA256SUMS
           --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
