@@ -266,21 +266,7 @@ it. The rules for agents that change this repo are in [AGENTS.md](AGENTS.md); th
 
 ## Alternatives
 
-Cargo has no command for this: [cargo#7713](https://github.com/rust-lang/cargo/issues/7713) asked for
-`cargo workspace promote` and was closed in 2020 (new commands have a high bar; prototype it as a plugin). The scripts
-in that issue's comments move the files and write a `[workspace]`, but leave out what this tool handles: the resolver
-from the edition, `[profile.*]`/`[patch.*]`/`[replace]` moved to the root, relative path dependencies rewritten,
-Cargo's automatic README copied, refusal of paths outside the crate, and a dry run.
-
-Related tools solve other steps, none of them moves a crate into a workspace (checked 2026-11-28):
-
-- [cargo-workspaces](https://crates.io/crates/cargo-workspaces) versions and publishes the members of an existing
-  workspace.
-- [cargo-generate](https://crates.io/crates/cargo-generate) creates a new project from a template.
-- [cargo-wsinit](https://crates.io/crates/cargo-wsinit) writes or updates a workspace `Cargo.toml` from the crates
-  found below it; nothing moves.
-- [cargo-autoinherit](https://crates.io/crates/cargo-autoinherit) moves shared dependencies to
-  `[workspace.dependencies]`: a good next step after this tool.
+Cargo has no command for this. What other tools do, and when to pick them: [WHY.md](WHY.md).
 
 ## Read more
 
