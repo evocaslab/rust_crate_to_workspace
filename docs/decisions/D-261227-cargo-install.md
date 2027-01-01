@@ -40,5 +40,5 @@ is possible once the script is retired.
 - Good: Windows users no longer need Git Bash for the installed command; undoing the port is deleting `src/`.
 - Bad: two implementations; every change to the conversion rules is made twice, until the script is retired.
 - Bad: `cargo install` compiles code the user has not read, unlike the download-then-run route.
-- The line-based reading has the script's limits (for example, a single-quoted string is not read). Replacing it with a
+- The line-based reading has the script's limits (for example, a multi-line string is not read). Replacing it with a
   TOML parser is possible once the script is retired.
