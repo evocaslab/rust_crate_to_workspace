@@ -20,6 +20,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   single-quoted `edition` and `path` keep the right resolver and are rewritten. Dotted `dependency.path` keys are
   rewritten too.
 - A manifest with only `[workspace.*]` tables counts as an existing workspace and is refused.
+- A members folder inside a path that moves (`src`, `tests`, ...), with a backslash or with `//` is refused before
+  anything moves; repeated trailing slashes are dropped.
+- An explicit `resolver` in `[package]` is kept as the workspace resolver.
 
 ## [0.4.0] - 2026-12-23
 

@@ -88,9 +88,13 @@ done
 
 path_to_main_repo="${positional[0]:-$(pwd)}"
 parent_folder_name="${positional[1]:-rust}"
-parent_folder_name="${parent_folder_name%/}"
+while [[ ${parent_folder_name} == */ ]]; do
+  parent_folder_name="${parent_folder_name%/}"
+done
 [[ -n ${parent_folder_name} ]] || usage_error "the members folder must not be empty."
 [[ ${parent_folder_name} != /* ]] || usage_error "the members folder must be relative to the repository root."
+[[ ${parent_folder_name} != *\\* ]] || usage_error "the members folder must use '/' as the separator."
+[[ ${parent_folder_name} != *//* ]] || usage_error "the members folder must not contain '//'."
 case "/${parent_folder_name}/" in
   */../* | */./*) usage_error "the members folder must not contain '.' or '..' parts." ;;
   *) ;;
@@ -164,12 +168,16 @@ done
 
 # The workspace resolver that keeps the crate's feature resolution: edition 2021 means "2", 2024 means "3",
 # older editions (or none) mean "1".
-edition="$(package_string edition)"
-case "${edition}" in
-  2015 | 2018 | "") resolver="1" ;;
-  2021) resolver="2" ;;
-  *) resolver="3" ;;
-esac
+# An explicit `resolver` of the crate wins: Cargo would ignore it in a member.
+resolver="$(package_string resolver)"
+if [[ -z ${resolver} ]]; then
+  edition="$(package_string edition)"
+  case "${edition}" in
+    2015 | 2018 | "") resolver="1" ;;
+    2021) resolver="2" ;;
+    *) resolver="3" ;;
+  esac
+fi
 
 # Manifest paths as "kind<TAB>value" lines (single-line string values only): `build` and `readme` of [package],
 # `path` of [lib], [[bin]], [[example]], [[test]] and [[bench]].
@@ -207,6 +215,8 @@ for candidate in src tests benches examples build.rs; do
   fi
 done
 [[ " ${moved_paths}" == *" src "* ]] || die "src has no file tracked by git."
+[[ " ${moved_paths}" != *" ${parent_folder_name%%/*} "* ]] ||
+  die "the members folder '${parent_folder_name}' is inside a path that moves."
 git ls-files --error-unmatch -- Cargo.toml >/dev/null 2>&1 || die "Cargo.toml is not tracked by git."
 
 readme_to_copy=""

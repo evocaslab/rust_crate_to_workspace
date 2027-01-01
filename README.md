@@ -71,7 +71,8 @@ The newest code from `main`, without a checksum:
 
 ### Run
 
-In the root of a git repository with a clean working tree:
+In the root of a git repository with a clean working tree. Keep the downloaded files outside it (untracked files make
+the tree dirty) and give the script's path there, for example `bash /tmp/rust_crate_to_workspace.sh`:
 
 ```shell
 bash rust_crate_to_workspace.sh --dry-run      # print the plan, change nothing

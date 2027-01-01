@@ -145,7 +145,7 @@ fn members_folder(folder: OsString) -> Result<String, Failure> {
     let Ok(folder) = folder.into_string() else {
         return Err(usage("must be valid UTF-8"));
     };
-    let folder = folder.strip_suffix('/').unwrap_or(&folder);
+    let folder = folder.trim_end_matches('/');
     if folder.is_empty() {
         return Err(usage("must not be empty"));
     }
@@ -153,6 +153,12 @@ fn members_folder(folder: OsString) -> Result<String, Failure> {
     let path = Path::new(folder);
     if path.has_root() || path.is_absolute() {
         return Err(usage("must be relative to the repository root"));
+    }
+    if folder.contains('\\') {
+        return Err(usage("must use '/' as the separator"));
+    }
+    if folder.contains("//") {
+        return Err(usage("must not contain '//'"));
     }
     if folder.split('/').any(|part| part == "." || part == "..") {
         return Err(usage("must not contain '.' or '..' parts"));
@@ -340,6 +346,13 @@ fn plan(options: &Options, text: &str) -> Result<Plan, Failure> {
     }
     check_links(&options.folder)?;
     let moved = tracked_paths()?;
+    let top = options.folder.split('/').next().unwrap_or_default();
+    if moved.contains(&top) {
+        return refused(format!(
+            "the members folder '{}' is inside a path that moves.",
+            options.folder
+        ));
+    }
     let readme = readme_to_copy(text)?;
     check_ignored(&crate_folder, readme.as_deref())?;
 

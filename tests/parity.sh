@@ -113,6 +113,8 @@ case_of literal "[package]\nname = 'odd'\nversion = '0.1.0'\nedition = '2021'\n\
 same "literal strings and a dotted path" "${tmp}/literal"
 case_of subtable "${package}"'[workspace.dependencies]\n'
 same "refusal: workspace sub-table" "${tmp}/subtable"
+case_of resolver "${package}"'edition = "2018"\nresolver = "2"\n'
+same "an explicit resolver" "${tmp}/resolver"
 case_of badname '[package]\nname = "a/b"\nversion = "0.1.0"\n'
 same "refusal: not a crate name" "${tmp}/badname"
 case_of untracked "${package}"
