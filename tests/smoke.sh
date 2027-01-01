@@ -141,6 +141,22 @@ member8="${repo8}/crates/rust/pathdeps"
 [[ -f ${member8}/README.md && -f ${repo8}/README.md ]] || fail "automatic README not copied"
 (cd "${repo8}" && cargo check --quiet) || fail "path dependencies: workspace does not build"
 
+# 8a. `readme = true` asks for Cargo's automatic README, so it is copied; `readme = false` copies none.
+for value in true false; do
+  repo8a="$(new_repo "readme${value}")"
+  sed -i.bak "s/^edition.*/&\nreadme = ${value}/" "${repo8a}/Cargo.toml"
+  rm -f "${repo8a}/Cargo.toml.bak"
+  echo "# readme" >"${repo8a}/README.md"
+  git -C "${repo8a}" add -A && git -C "${repo8a}" commit --quiet -m readme
+  rctw "${repo8a}"
+  copy="${repo8a}/rust/readme${value}/README.md"
+  if [[ ${value} == true ]]; then
+    [[ -f ${copy} ]] || fail "readme = true: README not copied"
+  else
+    [[ ! -e ${copy} ]] || fail "readme = false: README copied"
+  fi
+done
+
 # 9. Command line: help, version, wrong usage (exit 2), and a dry run that refuses like a real run.
 # The output is captured first: the exit status still counts and grep -q reads no pipe.
 { help="$(rctw --help)" && grep -q '^Usage: ' <<<"${help}"; } || fail "--help prints no usage"

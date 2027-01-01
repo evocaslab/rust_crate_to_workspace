@@ -240,10 +240,11 @@ while IFS=$'\t' read -r kind value; do
   fi
 done <<<"${manifest_paths}"
 
-# Without a `readme` key Cargo picks README.md, README.txt or README next to the manifest: copy that one too.
+# Without a `readme` key, or with `readme = true`, Cargo picks README.md, README.txt or README next to the manifest:
+# copy that one too.
 if ! awk '
   /^[[:space:]]*\[/ { in_package = ($0 ~ /^[[:space:]]*\[package\]/) }
-  in_package && /^[[:space:]]*readme[[:space:]]*=/ { found = 1 }
+  in_package && /^[[:space:]]*readme[[:space:]]*=/ && !/=[[:space:]]*true[[:space:]]*(#|\r|$)/ { found = 1 }
   END { exit !found }
 ' Cargo.toml; then
   for candidate in README.md README.txt README; do
