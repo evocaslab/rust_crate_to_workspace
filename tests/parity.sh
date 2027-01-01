@@ -48,6 +48,8 @@ record() {
       function mask(needle,   i) {
         while ((i = index($0, needle)) > 0) { $0 = substr($0, 1, i - 1) "<repo>" substr($0, i + length(needle)) }
       }
+      # The usage hint names the program, which differs between the script and the port.
+      { sub(/^Try \047.* --help\047\.$/, "Try \047<program> --help\047.") }
       { mask(ENVIRON["A"]); mask(ENVIRON["B"]); mask(ENVIRON["C"]); print }
     '
     git -C "${copy}/repo" status --short
@@ -128,7 +130,7 @@ mkdir "${tmp}/real"
 ln -s "${tmp}/real" "${tmp}/linked/rust"
 [[ ! -L ${tmp}/linked/rust ]] || same "refusal: linked members folder" "${tmp}/linked"
 # Git for Windows rewrites a `/` argument of a native program to its install folder.
-[[ ${OSTYPE} == msys* ]] || same "refusal: members folder /" "${tmp}/demo" . /
+[[ $(uname -s) =~ ^(MINGW|MSYS|CYGWIN) ]] || same "refusal: members folder /" "${tmp}/demo" . /
 case_of nameless '[package]\nversion = "0.1.0"\n'
 same "refusal: no name" "${tmp}/nameless"
 case_of outside "${package}"'[[bin]]\nname = "x"\npath = "tools/x.rs"\n'
