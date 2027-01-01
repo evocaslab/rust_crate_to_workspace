@@ -54,6 +54,17 @@ rctw "${repo2}" crates
 [[ -f ${repo2}/crates/other/Cargo.toml ]] || fail "custom folder ignored"
 (cd "${repo2}" && cargo check --quiet) || fail "custom workspace does not build"
 
+# A members folder inside a moved path, or spelled with '//' or a backslash, is refused before anything moves.
+overlap="$(new_repo overlap)"
+mkdir -p "${overlap}/tests"
+echo 'fn main() {}' >"${overlap}/tests/it.rs"
+git -C "${overlap}" add -A
+git -C "${overlap}" commit -qm tests
+for folder in tests src/sub 'a//b' 'a\b'; do
+  if rctw "${overlap}" "${folder}" 2>/dev/null; then fail "members folder ${folder} must be refused"; fi
+done
+[[ -d ${overlap}/src && -z $(git -C "${overlap}" status --porcelain) ]] || fail "refused folder changed files"
+
 # 3. Dirty tree is refused.
 repo3="$(new_repo dirty)"
 echo "// x" >>"${repo3}/src/main.rs"

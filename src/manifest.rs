@@ -77,8 +77,15 @@ pub(crate) fn crate_name(text: &str) -> Option<&str> {
         .filter(|name| !name.is_empty())
 }
 
-/// The workspace resolver that keeps the feature resolution of the crate's edition.
+/// The workspace resolver that keeps the crate's feature resolution: its own `resolver`, else its edition's.
 pub(crate) fn resolver(text: &str) -> &'static str {
+    let explicit = package_lines(text).find_map(|line| value_of(line, "resolver").and_then(quoted));
+    match explicit {
+        Some("1") => return "1",
+        Some("2") => return "2",
+        Some("3") => return "3",
+        _ => {}
+    }
     let edition = package_lines(text)
         .find_map(|line| value_of(line, "edition").and_then(quoted))
         .unwrap_or_default();
