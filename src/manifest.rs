@@ -96,8 +96,11 @@ pub(crate) fn resolver(text: &str) -> &'static str {
     }
 }
 
+/// Whether `[package]` names its README or turns it off; `readme = true` asks for the automatic one, as no key does.
 pub(crate) fn has_readme_key(text: &str) -> bool {
-    package_lines(text).any(|line| value_of(line, "readme").is_some())
+    package_lines(text)
+        .filter_map(|line| value_of(line, "readme"))
+        .any(|value| value.split('#').next().unwrap_or_default().trim() != "true")
 }
 
 /// `build` and `readme` of `[package]`, `path` of every target table, in file order.
