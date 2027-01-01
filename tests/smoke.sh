@@ -241,4 +241,49 @@ if [[ -L ${repo16}/Cargo.toml ]]; then
     fail "linked members folder: files changed"
 fi
 
+# 18. Each of these refuses for its own reason (exit 1) and changes nothing.
+# refuses <message> <repo>
+refuses() {
+  local said got=0
+  said="$(rctw "$2" 2>&1)" || got=$?
+  [[ ${got} -eq 1 ]] || fail "'$1': exited ${got}, want 1: ${said}"
+  grep -qF -- "$1" <<<"${said}" || fail "'$1' not said: ${said}"
+}
+unchanged() {
+  [[ -z "$(git -C "$1" status --porcelain)" ]] || fail "$1: a refused run changed files"
+}
+
+repo18="$(new_repo existing)"
+mkdir -p "${repo18}/rust/existing"
+echo keep >"${repo18}/rust/existing/keep.txt"
+git -C "${repo18}" add -A && git -C "${repo18}" commit --quiet -m existing
+refuses "'rust/existing' already exists." "${repo18}"
+unchanged "${repo18}"
+
+# The anchored pattern hides the root manifest only, so the check of the target path cannot answer instead.
+repo19="$(new_repo manifest)"
+git -C "${repo19}" rm --quiet --cached Cargo.toml
+echo "/Cargo.toml" >>"${repo19}/.gitignore"
+git -C "${repo19}" add -A && git -C "${repo19}" commit --quiet -m ignore
+refuses "Cargo.toml is not tracked by git." "${repo19}"
+unchanged "${repo19}"
+
+repo20="$(new_repo nosources)"
+git -C "${repo20}" rm --quiet src/main.rs && git -C "${repo20}" commit --quiet -m empty
+mkdir -p "${repo20}/src"
+refuses "src has no file tracked by git." "${repo20}"
+unchanged "${repo20}"
+
+# A subdirectory that is a crate itself: only the root check stands in the way.
+repo21="$(new_repo parent)"
+cargo new --quiet --vcs none --bin "${repo21}/tool"
+# cargo adds the new crate to no workspace here, so the parent manifest stays as it was.
+git -C "${repo21}" add -A && git -C "${repo21}" commit --quiet -m tool
+refuses "Not the root of the git repository." "${repo21}/tool"
+unchanged "${repo21}"
+
+cargo new --quiet --vcs none --bin "${tmp}/nongit"
+refuses "Not a git repository." "${tmp}/nongit"
+[[ -f ${tmp}/nongit/Cargo.toml && ! -e ${tmp}/nongit/rust ]] || fail "not a repository: files changed"
+
 echo "OK"
