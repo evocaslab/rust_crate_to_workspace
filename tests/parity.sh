@@ -127,6 +127,8 @@ case_of linked "${package}"
 mkdir "${tmp}/real"
 ln -s "${tmp}/real" "${tmp}/linked/rust"
 [[ ! -L ${tmp}/linked/rust ]] || same "refusal: linked members folder" "${tmp}/linked"
+# Git for Windows rewrites a `/` argument of a native program to its install folder.
+[[ ${OSTYPE} == msys* ]] || same "refusal: members folder /" "${tmp}/demo" . /
 case_of nameless '[package]\nversion = "0.1.0"\n'
 same "refusal: no name" "${tmp}/nameless"
 case_of outside "${package}"'[[bin]]\nname = "x"\npath = "tools/x.rs"\n'
