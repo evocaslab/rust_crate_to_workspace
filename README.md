@@ -156,8 +156,8 @@ Copied:
 
 Nothing else is moved: `Cargo.lock`, `.git*`, `rust-toolchain.toml`, `.cargo/`, CI config and `target/` stay at the
 root. Paths in `Cargo.toml` (`build`, `[lib]`/`[[bin]]`/`[[test]]`/`[[example]]`/`[[bench]]` `path`) stay valid, as
-they are relative to the moved manifest. Relative path dependencies (`path = "../x"` in any `dependencies` table or
-`[patch.*]`) get one `../` per added folder level, so `rust/<crate>` turns `../x` into `../../../x`. `include` and
+they are relative to the moved manifest. Relative path dependencies (`path = "../x"` in any `dependencies` table)
+get one `../` per added folder level, so `rust/<crate>` turns `../x` into `../../../x`. `include` and
 `exclude` globs are not rewritten: the script warns when they exist.
 
 Moved into the workspace `Cargo.toml` (Cargo ignores them in a member): `[profile.*]`, `[patch.*]` and `[replace]`,
